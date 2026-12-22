@@ -40,7 +40,8 @@
     $('error').textContent = ''
     enviar('/api/piloto/entrar', { clave: $('clave').value }, function (j) {
       cfg = j
-      cfg.rtmp = 'rtmp://' + location.hostname + ':' + cfg.puerto + '/vivo/' + cfg.claveVideo
+      cfg.control = cfg.control || location.hostname
+      cfg.rtmp = 'rtmp://' + cfg.control + ':' + cfg.puerto + '/vivo/' + cfg.claveVideo
       $('titulo').textContent = cfg.nombre
       $('dron').textContent = cfg.dron
       $('clave').value = ''
@@ -84,7 +85,7 @@
     llamar('platformSetInformation', cfg.nombre, cfg.dron, 'Video y datos de vuelo')
 
     window.alConectar = function (r) { paso('pDatos', r === true || r === 'true' || r === 1 ? 'ok' : '') }
-    var d = llamar('platformLoadComponent', 'thing', JSON.stringify({ host: 'tcp://' + location.hostname + ':' + cfg.puerto, username: cfg.datos.username, password: cfg.datos.password, connectCallback: 'alConectar' }))
+    var d = llamar('platformLoadComponent', 'thing', JSON.stringify({ host: 'tcp://' + cfg.control + ':' + cfg.puerto, username: cfg.datos.username, password: cfg.datos.password, connectCallback: 'alConectar' }))
     if (!d.ok) paso('pDatos', 'mal')
     setInterval(function () {
       var c = llamar('thingGetConnectState')

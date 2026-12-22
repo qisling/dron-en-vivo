@@ -2,26 +2,49 @@
 
 El control de cada dron envía su video a un servidor suyo. Usted crea links que vencen y se los manda a quien deba mirar. Se abren en cualquier navegador, sin instalar nada. Admite hasta 12 drones.
 
-## Qué servidor usar
+Hay dos formas de usarlo, las dos gratis:
 
-**Gratis: Oracle Cloud, plan Always Free.** Tiene centros en Santiago y Valparaíso.
+- **En un computador propio.** No pide cuentas ni tarjeta. El computador debe estar encendido y en la misma red que el control. Ideal para probar.
+- **En un servidor.** Siempre encendido y con dirección fija. Pide crear una cuenta en Oracle Cloud y verificarla con tarjeta.
+
+## En un computador propio
+
+1. En GitHub toque Code, luego Download ZIP, y descomprima la carpeta.
+2. Abra `Iniciar en Windows` o `Iniciar en Mac`. La primera vez descarga lo que falta.
+   - Windows puede avisar que no reconoce el archivo: Más información, Ejecutar de todas formas.
+   - Mac puede bloquearlo: clic derecho sobre el archivo, Abrir.
+   - Si el cortafuegos pregunta por Node.js, permítalo en redes privadas. Si no, el control no podrá conectarse.
+3. Se abre el panel en el navegador. Cree su clave.
+4. Conecte el control del dron al mismo Wi-Fi que el computador y siga los datos de "Conectar y configurar".
+
+Mientras transmite, deje abierta la ventana negra y evite que el computador se suspenda. En terreno sirve compartir internet desde un teléfono y conectar ahí el computador y el control. Algunas redes públicas o de oficina no dejan que los equipos se vean entre sí.
+
+Límites de esta forma:
+
+- La dirección de los links cambia cada vez que se abre el programa, así que hay que enviarlos de nuevo.
+- El túnel gratuito de Cloudflare está pensado para pruebas y no garantiza que esté siempre disponible. El video de quien mira pasa por Cloudflare.
+- El computador sube el video una vez por cada persona que mira: unos 3 Mbps por persona y por dron.
+
+Los drones y las claves se guardan en la carpeta `DronesEnVivo` del usuario.
+
+## En un servidor
+
+**Oracle Cloud, plan Always Free.** Tiene centros en Santiago y Valparaíso.
 
 - Pide tarjeta de crédito, o de débito que funcione como crédito, para verificar la identidad. No acepta prepago ni virtuales.
 - Al registrarse elija Chile Central (Santiago) como región principal. Después no se puede cambiar.
 - Puede responder "Out of host capacity" si no hay cupo. En ese caso pruebe el otro tipo de servidor gratuito o intente más tarde.
 - Puede retirar servidores que pasen 7 días casi sin uso. Se evita pasando la cuenta a "Pay As You Go", que no cobra mientras no supere los límites gratuitos. Ponga una alerta de gasto.
 
-**Pagado: Vultr, en Santiago.** Desde unos 5 dólares al mes.
-
 Sirve cualquier otro servidor con Ubuntu 24.04, dirección IP pública y 1 GB de memoria.
 
-## Crear el servidor en Oracle
+### Crear el servidor en Oracle
 
 1. Create instance. Imagen: Canonical Ubuntu 24.04. Tipo: Ampere VM.Standard.A1.Flex con 1 OCPU y 6 GB, o si no hay cupo VM.Standard.E2.1.Micro.
 2. Red: subred pública y dirección IPv4 pública.
 3. En la lista de seguridad de esa red agregue reglas de entrada TCP desde 0.0.0.0/0 para los puertos 80, 443 y 1935. Sin este paso no funciona nada.
 
-## Instalar
+### Instalar
 
 Copie esta carpeta al servidor y ejecute:
 

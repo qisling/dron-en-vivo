@@ -9,12 +9,13 @@ import { Almacen, igual } from './almacen.js'
 import { Canal } from './canal.js'
 import { SesionRTMP } from './rtmp.js'
 import { crearTelemetria } from './telemetria.js'
+import { entorno } from './entorno.js'
 
 const env = process.env
 const CARPETA = env.CARPETA_DATOS || '/datos'
 const PUERTO_WEB = Number(env.PORT || 8080)
 const PUERTO_CONTROL = Number(env.PUERTO_CONTROL || 1935)
-const SIN_HTTPS = env.SIN_HTTPS === 'si' // solo para pruebas en el propio computador
+const SIN_HTTPS = env.SIN_HTTPS === 'si' // solo cuando corre en un computador propio
 const log = (t) => console.log(new Date().toISOString() + ' ' + t)
 
 // Si arranca como administrador, deja la carpeta lista y sigue con un usuario sin privilegios
@@ -100,7 +101,9 @@ const seguridad = {
 
 /* ---------- API ---------- */
 
-const ipDe = (req) => String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress
+// En un computador propio, solo se le cree al túnel, que siempre llega desde el mismo equipo
+const deTunel = (req) => !entorno.local || /^(::1|::ffff:127\.|127\.)/.test(req.socket.remoteAddress || '')
+const ipDe = (req) => (deTunel(req) && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress
 const fallos = new Map()
 function bloqueada (ip) {
   const f = fallos.get(ip)
@@ -126,8 +129,9 @@ function cuerpo (req) {
     req.on('error', reject)
   })
 }
-const galleta = (valor, segundos) => `panel=${valor}; Path=/api/panel; HttpOnly; SameSite=Strict; Max-Age=${segundos}${SIN_HTTPS ? '' : '; Secure'}`
-const abrirSesion = () => ({ 'Set-Cookie': galleta(almacen.firmar('panel', { e: Date.now() + 12 * 3600_000, v: almacen.ajustes.version }), 12 * 3600) })
+const cifrada = (req) => !SIN_HTTPS || req.headers['x-forwarded-proto'] === 'https'
+const galleta = (req, valor, segundos) => `panel=${valor}; Path=/api/panel; HttpOnly; SameSite=Strict; Max-Age=${segundos}${cifrada(req) ? '; Secure' : ''}`
+const abrirSesion = (req) => ({ 'Set-Cookie': galleta(req, almacen.firmar('panel', { e: Date.now() + 12 * 3600_000, v: almacen.ajustes.version }), 12 * 3600) })
 function conSesion (req) {
   const m = /(?:^|;\s*)panel=([^;]+)/.exec(req.headers.cookie || '')
   const s = m && almacen.abrir('panel', m[1])
@@ -149,7 +153,7 @@ const rutas = {
   'GET estado': () => {
     const l = almacen.ajustes.dji
     return {
-      nombre: almacen.ajustes.nombre, puerto: PUERTO_CONTROL, licencia: Boolean(l.appId && l.appKey && l.licencia),
+      nombre: almacen.ajustes.nombre, puerto: PUERTO_CONTROL, ...entorno, web: PUERTO_WEB, licencia: Boolean(l.appId && l.appKey && l.licencia),
       drones: almacen.drones.map(verDron), links: almacen.links.slice(0, 60).map(verLink)
     }
   },
@@ -238,16 +242,16 @@ async function api (req, res, ruta) {
       const [c] = await comprobar(401, 'El código de instalación no es correcto', (c) => igual(cadena(c.codigo).trim().toLowerCase(), codigoInicial.toLowerCase()))
       almacen.ponerClave(claveValida(c.clave))
       log('Clave del panel creada')
-      return json(res, 200, { ok: true }, abrirSesion())
+      return json(res, 200, { ok: true }, abrirSesion(req))
     }
     if (ruta === '/api/panel/entrar') {
       await comprobar(401, 'Clave incorrecta', (c) => almacen.claveCorrecta(cadena(c.clave)))
-      return json(res, 200, { ok: true }, abrirSesion())
+      return json(res, 200, { ok: true }, abrirSesion(req))
     }
     if (ruta === '/api/piloto/entrar') {
       const [, d] = await comprobar(401, 'Clave incorrecta', (c) => almacen.dronPorPiloto(cadena(c.clave).replace(/\D/g, '')))
       return json(res, 200, {
-        ficha: almacen.firmar('piloto', { e: Date.now() + 14 * 3600_000, d: d.id }), dron: d.nombre, nombre: almacen.ajustes.nombre, puerto: PUERTO_CONTROL,
+        ficha: almacen.firmar('piloto', { e: Date.now() + 14 * 3600_000, d: d.id }), dron: d.nombre, nombre: almacen.ajustes.nombre, puerto: PUERTO_CONTROL, control: entorno.control,
         claveVideo: d.claveVideo, datos: { username: d.usuarioDatos, password: d.claveDatos }, dji: almacen.ajustes.dji, espacio: espacio()
       })
     }
@@ -260,11 +264,11 @@ async function api (req, res, ruta) {
   }
 
   if (!conSesion(req)) throw new Rechazo(401, 'Inicie sesión', { inicial: almacen.sinClave })
-  if (ruta === '/api/panel/salir') return json(res, 200, { ok: true }, { 'Set-Cookie': galleta('', 0) })
+  if (ruta === '/api/panel/salir') return json(res, 200, { ok: true }, { 'Set-Cookie': galleta(req, '', 0) })
   if (ruta === '/api/panel/clave' && req.method === 'POST') {
     const [c] = await comprobar(403, 'La clave actual no es correcta', (c) => almacen.claveCorrecta(cadena(c.actual)))
     almacen.ponerClave(claveValida(c.nueva))
-    return json(res, 200, { ok: true }, abrirSesion())
+    return json(res, 200, { ok: true }, abrirSesion(req))
   }
   const accion = `${req.method} ${ruta.replace('/api/panel/', '')}`
   if (!Object.hasOwn(rutas, accion)) throw new Rechazo(404, 'No existe')

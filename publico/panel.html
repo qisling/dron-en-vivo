@@ -16,7 +16,7 @@
 <main class="columna">
   <form id="inicio" class="bloque" hidden>
     <h2>Primera vez</h2>
-    <p class="tenue">Cree la clave del panel. El código de instalación está en la primera línea del instalador.</p>
+    <p class="tenue">Cree la clave del panel. El código aparece donde instaló o abrió el programa.</p>
     <label for="codigo">Código de instalación</label>
     <input id="codigo" autocomplete="off" autocapitalize="off" spellcheck="false" required>
     <label for="nueva1">Clave nueva, de 10 caracteres o más</label>
@@ -35,6 +35,8 @@
   </form>
 
   <div id="dentro" hidden>
+    <p id="sinTunel" class="aviso" hidden>Conectando con internet. En unos segundos podrá copiar los links.</p>
+    <p id="sinRed" class="aviso" hidden>Este computador no está en ninguna red. Conéctelo al mismo Wi-Fi que el control.</p>
     <section class="bloque">
       <h2>Drones</h2>
       <ul id="drones" class="lista"></ul>
