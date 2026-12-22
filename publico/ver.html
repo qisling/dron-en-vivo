@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d0d0b">
+<title>Video en vivo</title>
+<link rel="stylesheet" href="/lib/leaflet.css">
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body class="ver">
+<header class="barra">
+  <h1 id="titulo">Video en vivo</h1>
+  <p id="estado" class="estado" role="status" data-e="espera">Conectando</p>
+</header>
+<nav id="selector" class="selector" aria-label="Elegir dron" hidden></nav>
+<main id="cuerpo" class="visor">
+  <section id="escenas" class="escenas" aria-label="Video">
+    <div id="mensaje" class="mensaje"><strong id="msjTitulo">Conectando…</strong><span id="msjTexto">Un momento.</span></div>
+    <div id="sobre" class="sobre" aria-hidden="true"></div>
+  </section>
+  <aside id="datos" class="datos" hidden aria-label="Datos de vuelo">
+    <div id="uno">
+      <dl id="principales" class="principales"></dl>
+      <dl id="otros" class="otros"></dl>
+      <div id="puntos" class="puntos"></div>
+    </div>
+    <table id="varios" class="varios" hidden>
+      <thead><tr><th scope="col">Dron</th><th scope="col">Altura</th><th scope="col">Velocidad</th><th scope="col">Batería</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div id="mapa" class="mapa" aria-label="Mapa con la posición de los drones"></div>
+  </aside>
+</main>
+<footer class="pie">
+  <p><span id="vence"></span> Solo lectura. No reenvíe este link.</p>
+  <div class="botones">
+    <button id="bMapa" type="button" aria-pressed="true" hidden>Mapa</button>
+    <button id="bSeguir" type="button" aria-pressed="true" hidden>Seguir</button>
+    <button id="bPantalla" type="button">Pantalla completa</button>
+  </div>
+</footer>
+<script src="/lib/mpegts.js"></script>
+<script src="/lib/leaflet.js"></script>
+<script src="/ver.js"></script>
+</body>
+</html>

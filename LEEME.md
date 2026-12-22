@@ -1,0 +1,82 @@
+# Drones en vivo
+
+El control de cada dron envía su video a un servidor suyo. Usted crea links que vencen y se los manda a quien deba mirar. Se abren en cualquier navegador, sin instalar nada. Admite hasta 12 drones.
+
+## Qué servidor usar
+
+**Gratis: Oracle Cloud, plan Always Free.** Tiene centros en Santiago y Valparaíso.
+
+- Pide tarjeta de crédito, o de débito que funcione como crédito, para verificar la identidad. No acepta prepago ni virtuales.
+- Al registrarse elija Chile Central (Santiago) como región principal. Después no se puede cambiar.
+- Puede responder "Out of host capacity" si no hay cupo. En ese caso pruebe el otro tipo de servidor gratuito o intente más tarde.
+- Puede retirar servidores que pasen 7 días casi sin uso. Se evita pasando la cuenta a "Pay As You Go", que no cobra mientras no supere los límites gratuitos. Ponga una alerta de gasto.
+
+**Pagado: Vultr, en Santiago.** Desde unos 5 dólares al mes.
+
+Sirve cualquier otro servidor con Ubuntu 24.04, dirección IP pública y 1 GB de memoria.
+
+## Crear el servidor en Oracle
+
+1. Create instance. Imagen: Canonical Ubuntu 24.04. Tipo: Ampere VM.Standard.A1.Flex con 1 OCPU y 6 GB, o si no hay cupo VM.Standard.E2.1.Micro.
+2. Red: subred pública y dirección IPv4 pública.
+3. En la lista de seguridad de esa red agregue reglas de entrada TCP desde 0.0.0.0/0 para los puertos 80, 443 y 1935. Sin este paso no funciona nada.
+
+## Instalar
+
+Copie esta carpeta al servidor y ejecute:
+
+    sudo ./instalar.sh
+
+Si tiene un dominio que apunte al servidor: `sudo ./instalar.sh dron.midominio.cl`. No es obligatorio: sin dominio se usa la dirección IP, también con conexión cifrada.
+
+Al terminar muestra la dirección del panel y el código de instalación. Con ese código usted crea su propia clave la primera vez.
+
+Si el navegador advierte sobre el certificado al usar la IP, pruebe con `https://` seguido de la IP con guiones y `.sslip.io` (por ejemplo `https://203-0-113-7.sslip.io/panel`).
+
+Para actualizar, reemplace los archivos y ejecute el instalador otra vez. Conserva drones, links y claves.
+
+## Agregar drones
+
+En el panel, en Drones, escriba el nombre y toque Agregar dron. Cada uno recibe sus propias claves. En "Conectar y configurar" están los datos para su control, y ahí mismo se cambia el nombre, se crean claves nuevas o se quita.
+
+## Conectar un control
+
+**Con datos de vuelo** (Matrice 350, 300 y otros compatibles con DJI Cloud API). En DJI Pilot 2 entre a Servicios en la nube, luego Plataformas abiertas (Open Platforms), y escriba la dirección `https://SU-SERVIDOR/piloto`. Ponga la clave del piloto de ese dron y toque Transmitir. Después vuelva a la vista de cámara.
+
+Requiere una licencia gratuita: en developer.dji.com cree una aplicación de tipo "Cloud API" y copie App ID, App Key y App License en Ajustes del panel. Una licencia sirve para todos los drones.
+
+**Solo video** (cualquier dron que transmita por RTMP). Abra la transmisión en vivo, elija RTMP y escriba la dirección que aparece en el panel para ese dron.
+
+Los nombres de los menús pueden variar según la versión y el idioma. Se transmite la misma imagen que el piloto tiene en pantalla. El video debe ir en H.264.
+
+## Links
+
+Al crear un link elija si muestra todos los drones o solo algunos, y si incluye los datos de vuelo y el mapa. "Anular" corta el video de inmediato a quien lo esté mirando. Con varios drones, quien mira puede ver uno o todos a la vez.
+
+## Seguridad: léalo antes de usarlo en una operación
+
+- Entre el servidor y quien mira, todo viaja cifrado.
+- **Entre el control y el servidor, el video y los datos viajan sin cifrar.** Para material reservado use una VPN en el control o una red privada.
+- Cualquiera que tenga el link puede verlo hasta que venza o se anule. Haga un link por persona.
+- El servidor no graba video ni guarda posiciones. Tampoco transmite el sonido, para que no se filtre lo que se hable junto al control.
+- El mapa pide las calles a OpenStreetMap, así que ese servicio recibe la zona que se está mirando. Para evitarlo, cree el link sin datos de vuelo.
+
+## Datos móviles
+
+A 3 Mbps se gastan cerca de 1,35 GB por hora en cada control, y lo mismo por cada dron que mire cada persona. Quien elige "Todos" recibe todos los videos a la vez.
+
+## Probar sin volar
+
+Con Node 22 y ffmpeg instalados en un computador:
+
+    npm install
+    node prueba/dron-simulado.js https://SU-SERVIDOR CLAVE_DEL_PILOTO
+
+## Si algo falla
+
+- Ver qué ocurre: `sudo docker compose logs -f`
+- No abre la página: los puertos 80 y 443 están cerrados en la red del proveedor.
+- "Sin señal": el control no está enviando. Revise su internet y el puerto 1935.
+- Video sin datos de vuelo: revise la licencia de DJI y vuelva a entrar desde el control.
+- iPhone sin video: necesita iOS 17.1 o posterior.
+- El viento se calcula en décimas de m/s, como en el ejemplo oficial de DJI. Compárelo con Pilot 2 en el primer vuelo.

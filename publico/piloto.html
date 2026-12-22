@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Control del dron</title>
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body class="piloto">
+<header class="barra"><h1 id="titulo">Control del dron</h1></header>
+<main class="columna">
+  <form id="entrar" class="bloque">
+    <label for="clave">Clave del piloto</label>
+    <input id="clave" inputmode="numeric" autocomplete="off" maxlength="14" required>
+    <p class="tenue">Son los 10 números que aparecen en el panel, en el dron que va a volar.</p>
+    <button class="principal">Conectar</button>
+    <p class="error" id="error" role="alert"></p>
+  </form>
+  <section id="dentro" class="bloque" hidden>
+    <h2 id="dron"></h2>
+    <ul class="pasos">
+      <li id="pLicencia">Licencia DJI</li>
+      <li id="pDatos">Datos de vuelo</li>
+      <li id="pVideo">Video</li>
+    </ul>
+    <p id="nota" class="aviso" hidden></p>
+    <button id="transmitir" type="button" class="principal">Transmitir</button>
+    <button id="detener" type="button" hidden>Detener</button>
+    <p id="ayuda" class="tenue">Puede volver a la vista de cámara: la transmisión sigue. Se ve la misma imagen que usted tenga en pantalla.</p>
+    <div id="manual" hidden>
+      <p>Dirección RTMP para escribir a mano en Pilot 2:</p>
+      <div class="copia"><code id="rtmp"></code></div>
+    </div>
+  </section>
+</main>
+<script src="/piloto.js"></script>
+</body>
+</html>

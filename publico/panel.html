@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d0d0b">
+<title>Panel de drones</title>
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body class="panel">
+<header class="barra">
+  <h1 id="titulo">Panel de drones</h1>
+  <p id="estado" class="estado" role="status" data-e="espera" hidden></p>
+</header>
+<main class="columna">
+  <form id="inicio" class="bloque" hidden>
+    <h2>Primera vez</h2>
+    <p class="tenue">Cree la clave del panel. El código de instalación está en la primera línea del instalador.</p>
+    <label for="codigo">Código de instalación</label>
+    <input id="codigo" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <label for="nueva1">Clave nueva, de 10 caracteres o más</label>
+    <input id="nueva1" type="password" autocomplete="new-password" minlength="10" required>
+    <label for="nueva2">Repita la clave</label>
+    <input id="nueva2" type="password" autocomplete="new-password" required>
+    <button class="principal">Crear clave</button>
+    <p class="error" id="errInicio" role="alert"></p>
+  </form>
+
+  <form id="entrar" class="bloque" hidden>
+    <label for="clave">Clave del panel</label>
+    <input id="clave" type="password" autocomplete="current-password" required>
+    <button class="principal">Entrar</button>
+    <p class="error" id="errEntrar" role="alert"></p>
+  </form>
+
+  <div id="dentro" hidden>
+    <section class="bloque">
+      <h2>Drones</h2>
+      <ul id="drones" class="lista"></ul>
+      <form id="agregar" class="linea">
+        <label class="oculto" for="nombreDron">Nombre del dron nuevo</label>
+        <input id="nombreDron" maxlength="40" placeholder="Matrice 300" autocomplete="off" required>
+        <button>Agregar dron</button>
+      </form>
+      <p class="error" id="errDron" role="alert"></p>
+    </section>
+
+    <form id="crear" class="bloque">
+      <h2>Crear link</h2>
+      <label for="etiqueta">Para quién es</label>
+      <input id="etiqueta" maxlength="60" placeholder="Jefe de grupo" autocomplete="off" required>
+      <fieldset id="cuales" hidden>
+        <legend>Qué puede ver</legend>
+        <label class="casilla"><input type="checkbox" id="todos" checked> Todos los drones, también los que agregue después</label>
+        <div id="algunos" hidden></div>
+      </fieldset>
+      <fieldset>
+        <legend>Dura</legend>
+        <div class="opciones">
+          <label><input type="radio" name="minutos" value="60"><span>1 hora</span></label>
+          <label><input type="radio" name="minutos" value="240" checked><span>4 horas</span></label>
+          <label><input type="radio" name="minutos" value="480"><span>8 horas</span></label>
+          <label><input type="radio" name="minutos" value="1440"><span>24 horas</span></label>
+        </div>
+      </fieldset>
+      <label class="casilla"><input type="checkbox" id="conDatos" checked> Mostrar también los datos de vuelo y el mapa</label>
+      <button class="principal">Crear link</button>
+      <p class="error" id="errCrear" role="alert"></p>
+    </form>
+
+    <section class="bloque">
+      <h2>Links</h2>
+      <ul id="lista" class="lista"></ul>
+      <p id="vacio" class="tenue">Todavía no hay links. Cree uno y compártalo con quien deba ver el video.</p>
+    </section>
+
+    <details class="bloque">
+      <summary>Ajustes</summary>
+      <form id="fNombre">
+        <label for="nombre">Nombre que se ve en pantalla</label>
+        <input id="nombre" maxlength="40" autocomplete="off">
+        <button>Guardar nombre</button>
+      </form>
+      <form id="fLicencia">
+        <h3>Licencia de DJI</h3>
+        <p id="licencia" class="tenue"></p>
+        <label for="appId">App ID</label><input id="appId" autocomplete="off" required>
+        <label for="appKey">App Key</label><input id="appKey" autocomplete="off" required>
+        <label for="appLic">App License</label><input id="appLic" autocomplete="off" required>
+        <button>Guardar licencia</button>
+      </form>
+      <form id="fClave">
+        <h3>Cambiar la clave del panel</h3>
+        <label for="actual">Clave actual</label><input id="actual" type="password" autocomplete="current-password" required>
+        <label for="nueva">Clave nueva, de 10 caracteres o más</label><input id="nueva" type="password" autocomplete="new-password" minlength="10" required>
+        <button>Cambiar clave</button>
+      </form>
+      <p id="resAjustes" class="aviso" role="status" hidden></p>
+    </details>
+    <button id="salir" type="button">Cerrar sesión</button>
+  </div>
+</main>
+<script src="/panel.js"></script>
+</body>
+</html>

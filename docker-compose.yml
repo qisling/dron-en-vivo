@@ -1,0 +1,25 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      CODIGO_INSTALACION: ${CODIGO_INSTALACION}
+    ports:
+      - "1935:1935" # video y datos desde el control
+    volumes:
+      - datos:/datos
+    logging: { options: { max-size: "10m", max-file: "3" } }
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificados:/data
+    logging: { options: { max-size: "10m", max-file: "3" } }
+volumes:
+  datos:
+  certificados:

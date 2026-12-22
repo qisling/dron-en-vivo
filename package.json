@@ -1,0 +1,11 @@
+{
+  "name": "dron-en-vivo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Video y datos de vuelo en vivo de un DJI Matrice 350 mediante links que vencen",
+  "scripts": { "start": "node servidor/index.js", "simular": "node prueba/dron-simulado.js" },
+  "engines": { "node": ">=22.19" },
+  "dependencies": { "aedes": "^2.2.0", "leaflet": "^1.9.4", "mpegts.js": "^1.8.2", "ws": "^8.23.4" },
+  "devDependencies": { "mqtt": "^5.18.1" }
+}
