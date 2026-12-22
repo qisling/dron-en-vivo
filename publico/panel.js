@@ -141,11 +141,20 @@
     const h = JSON.stringify([xs, lugar.links]) + Math.floor(Date.now() / 60000)
     if (h === huellaLinks) return
     huellaLinks = h
-    $('vacio').hidden = xs.length > 0
-    $('lista').replaceChildren(...xs.map((x) => {
+    // Los anulados y vencidos quedan aparte y plegados: sirven de registro, pero no estorban
+    const vigentes = xs.filter((x) => x.ficha); const antes = xs.filter((x) => !x.ficha)
+    $('vacio').hidden = vigentes.length > 0
+    $('anteriores').hidden = !antes.length
+    $('cuantos').textContent = `Links anteriores (${antes.length})`
+    $('antes').replaceChildren(...antes.map((x) => {
+      const li = crear('li', 'fin'); const fila = crear('div', 'fila')
+      fila.append(crear('strong', '', x.etiqueta), crear('span', 'tenue', x.anulado ? 'Anulado' : 'Vencido'))
+      li.append(fila)
+      return li
+    }))
+    $('lista').replaceChildren(...vigentes.map((x) => {
       const li = crear('li'); const fila = crear('div', 'fila'); const s = crear('span', 'tenue')
       fila.append(crear('strong', '', x.etiqueta), s); li.append(fila)
-      if (!x.ficha) { li.className = 'fin'; s.textContent = x.anulado ? 'Anulado' : 'Vencido'; return li }
       const url = `${lugar.links}/ver#p=${x.ficha}`
       s.textContent = 'Quedan ' + falta(x.vence - Date.now())
       const que = (x.drones ? x.drones.join(', ') || 'Ningún dron' : drones.length > 1 ? 'Todos los drones' : '') + (x.datos ? '' : (drones.length > 1 ? ', solo video' : 'Solo video'))
