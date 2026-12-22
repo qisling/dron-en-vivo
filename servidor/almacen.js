@@ -13,7 +13,7 @@ export class Almacen {
   constructor (carpeta) {
     this.carpeta = carpeta
     mkdirSync(carpeta, { recursive: true, mode: 0o700 })
-    this.ajustes = this.leer('ajustes', null) || { secreto: randomBytes(32).toString('hex'), clave: null, version: 1, nombre: 'Drones en vivo', dji: { appId: '', appKey: '', licencia: '' } }
+    this.ajustes = this.leer('ajustes', null) || { secreto: randomBytes(32).toString('hex'), clave: null, version: 1, nombre: 'Triles', dji: { appId: '', appKey: '', licencia: '' } }
     this.drones = this.leer('drones', null)
     this.links = this.leer('links', [])
     if (!this.drones) { this.drones = []; this.agregarDron('Matrice 350') }

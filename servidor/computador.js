@@ -15,7 +15,7 @@ if (mayor < 22 || (mayor === 22 && menor < 19)) {
   process.exit(1)
 }
 const di = (t) => console.log(t)
-const CARPETA = process.env.CARPETA_DATOS || path.join(os.homedir(), 'DronesEnVivo')
+const CARPETA = process.env.CARPETA_DATOS || path.join(os.homedir(), 'Triles')
 const WEB = Number(process.env.PORT || 8080)
 const CONTROL = Number(process.env.PUERTO_CONTROL || 1935)
 const codigo = randomBytes(5).toString('hex')

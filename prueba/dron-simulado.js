@@ -2,6 +2,7 @@
 // Uso: node prueba/dron-simulado.js https://servidor CLAVE_DEL_PILOTO [numero]
 // El número (1, 2, 3...) sirve para simular varios drones en lugares distintos. Necesita ffmpeg.
 import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import mqtt from 'mqtt'
 
 const [web, clavePiloto, numero = '1'] = process.argv.slice(2)
@@ -14,7 +15,8 @@ const servidor = `${new URL(web).hostname}:${cfg.puerto}`
 console.log('Simulando', cfg.dron)
 
 const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'warning', '-re',
-  '-f', 'lavfi', '-i', `${k % 2 ? 'testsrc2' : 'testsrc'}=size=1280x720:rate=30`, '-f', 'lavfi', '-i', 'sine=frequency=300',
+  '-loop', '1', '-framerate', '30', '-i', fileURLToPath(new URL('escena.jpg', import.meta.url)), '-f', 'lavfi', '-i', 'sine=frequency=300',
+  '-vf', `crop=1920:1080:x='540+500*sin(t/${23 + k}+${k})':y='410+380*cos(t/${17 + k}+${k})',scale=1280:720${k % 2 ? '' : ',hue=s=0,eq=contrast=1.25:brightness=0.03'}`,
   '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-pix_fmt', 'yuv420p', '-g', '60', '-b:v', '2500k',
   '-c:a', 'aac', '-f', 'flv', `rtmp://${servidor}/vivo/${cfg.claveVideo}`], { stdio: ['ignore', 'inherit', 'inherit'] })
 ff.on('exit', (c) => process.exit(c || 0))

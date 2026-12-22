@@ -4,16 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0d0d0b">
-<title>Panel de drones</title>
+<meta name="theme-color" content="#12303d">
+<title>Triles, panel</title>
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
 <link rel="stylesheet" href="/estilo.css">
 </head>
-<body class="panel">
+<body class="panel puerta">
 <header class="barra">
-  <h1 id="titulo">Panel de drones</h1>
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M49.5 37.6A10.5 10.5 0 1 1 37.6 49.5M26.4 49.5A10.5 10.5 0 1 1 14.5 37.6" stroke="currentColor" fill="none" stroke-width="5.6" stroke-linecap="round"/><path class="hombros" d="M14.5 26.4A10.5 10.5 0 1 1 26.4 14.5M37.6 14.5A10.5 10.5 0 1 1 49.5 26.4" fill="none" stroke-width="5.6" stroke-linecap="round"/><circle class="luz" cx="32" cy="32" r="6.6"/></svg>
+  <h1 id="titulo">Triles</h1>
+  <p class="lema">Panel de drones</p>
   <p id="estado" class="estado" role="status" data-e="espera" hidden></p>
 </header>
-<main class="columna">
+<main class="columna ancha">
   <form id="inicio" class="bloque" hidden>
     <h2>Primera vez</h2>
     <p class="tenue">Cree la clave del panel. El código aparece donde instaló o abrió el programa.</p>
@@ -34,10 +38,12 @@
     <p class="error" id="errEntrar" role="alert"></p>
   </form>
 
-  <div id="dentro" hidden>
+  <div id="dentro" class="tablero" hidden>
+    <div class="avisos">
     <p id="sinTunel" class="aviso" hidden>Conectando con internet. En unos segundos podrá copiar los links.</p>
     <p id="sinRed" class="aviso" hidden>Este computador no está en ninguna red. Conéctelo al mismo Wi-Fi que el control.</p>
-    <section class="bloque">
+    </div>
+    <section class="bloque z-drones">
       <h2>Drones</h2>
       <ul id="drones" class="lista"></ul>
       <form id="agregar" class="linea">
@@ -48,7 +54,7 @@
       <p class="error" id="errDron" role="alert"></p>
     </section>
 
-    <form id="crear" class="bloque">
+    <form id="crear" class="bloque z-crear">
       <h2>Crear link</h2>
       <label for="etiqueta">Para quién es</label>
       <input id="etiqueta" maxlength="60" placeholder="Jefe de grupo" autocomplete="off" required>
@@ -71,13 +77,13 @@
       <p class="error" id="errCrear" role="alert"></p>
     </form>
 
-    <section class="bloque">
+    <section class="bloque z-links">
       <h2>Links</h2>
       <ul id="lista" class="lista"></ul>
       <p id="vacio" class="tenue">Todavía no hay links. Cree uno y compártalo con quien deba ver el video.</p>
     </section>
 
-    <details class="bloque">
+    <details class="bloque z-ajustes">
       <summary>Ajustes</summary>
       <form id="fNombre">
         <label for="nombre">Nombre que se ve en pantalla</label>
@@ -100,7 +106,7 @@
       </form>
       <p id="resAjustes" class="aviso" role="status" hidden></p>
     </details>
-    <button id="salir" type="button">Cerrar sesión</button>
+    <button id="salir" class="z-salir" type="button">Cerrar sesión</button>
   </div>
 </main>
 <script src="/panel.js"></script>

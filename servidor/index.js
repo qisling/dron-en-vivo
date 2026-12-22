@@ -76,6 +76,7 @@ control.maxConnections = 60
 
 const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const leer = (...p) => readFileSync(path.join(raiz, ...p))
+const SVG = 'image/svg+xml'; const PNG = 'image/png'
 const HTML = 'text/html; charset=utf-8'; const JS = 'text/javascript; charset=utf-8'; const CSS = 'text/css; charset=utf-8'
 const archivos = {
   '/ver': [HTML, leer('publico', 'ver.html')],
@@ -85,12 +86,16 @@ const archivos = {
   '/panel.js': [JS, leer('publico', 'panel.js')],
   '/piloto.js': [JS, leer('publico', 'piloto.js')],
   '/estilo.css': [CSS, leer('publico', 'estilo.css')],
+  '/icono.svg': [SVG, leer('publico', 'icono.svg')],
+  '/icono-180.png': [PNG, leer('publico', 'icono-180.png')],
+  '/icono-512.png': [PNG, leer('publico', 'icono-512.png')],
+  ...Object.fromEntries(['barlow-400', 'barlow-500', 'barlow-600', 'barlow-700', 'b612-400', 'b612-700'].map((f) => [`/fuentes/${f}.woff2`, ['font/woff2', leer('publico', 'fuentes', f + '.woff2')]])),
   '/lib/mpegts.js': [JS, leer('node_modules', 'mpegts.js', 'dist', 'mpegts.js')],
   '/lib/leaflet.js': [JS, leer('node_modules', 'leaflet', 'dist', 'leaflet.js')],
   '/lib/leaflet.css': [CSS, leer('node_modules', 'leaflet', 'dist', 'leaflet.css')]
 }
 const seguridad = {
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; " +
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; " +
     "connect-src 'self' ws: wss:; media-src 'self' blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   // El mapa exige saber qué sitio lo pide; el link secreto va tras el # y nunca se envía
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -211,7 +216,7 @@ const rutas = {
     throw new Rechazo(400, 'Acción desconocida')
   },
   'POST ajustes': (c) => {
-    if ('nombre' in c) almacen.ajustes.nombre = texto(c.nombre, 40) || 'Drones en vivo'
+    if ('nombre' in c) almacen.ajustes.nombre = texto(c.nombre, 40) || 'Triles'
     if (c.dji && typeof c.dji === 'object') {
       const n = { appId: texto(c.dji.appId, 40), appKey: texto(c.dji.appKey, 200), licencia: texto(c.dji.licencia, 2000) }
       if (!n.appId || !n.appKey || !n.licencia) throw new Rechazo(400, 'Complete los tres datos de la licencia')
@@ -296,8 +301,11 @@ const servidor = http.createServer((req, res) => {
   if (ruta === '/') { res.writeHead(302, { ...seguridad, Location: '/panel' }); res.end(); return }
   const a = req.method === 'GET' && Object.hasOwn(archivos, ruta) && archivos[ruta]
   if (!a) { res.writeHead(404, { ...seguridad, 'Content-Type': 'text/plain; charset=utf-8' }); res.end('No existe'); return }
-  res.writeHead(200, { ...seguridad, 'Content-Type': a[0], ...(ruta.startsWith('/lib/') ? { 'Cache-Control': 'public, max-age=86400' } : {}) })
-  res.end(a[1])
+  const fijo = /^\/(lib|fuentes|icono)/.test(ruta)
+  res.writeHead(200, { ...seguridad, 'Content-Type': a[0], ...(fijo ? { 'Cache-Control': 'public, max-age=86400' } : {}) })
+  // La vista previa del link (por ejemplo en WhatsApp) necesita la dirección completa del logo
+  const sitio = /^[a-z0-9.-]+(:\d+)?$/i.test(req.headers.host || '') ? `${cifrada(req) ? 'https' : 'http'}://${req.headers.host}` : ''
+  res.end(ruta === '/ver' ? a[1].toString().replace('{{BASE}}', sitio) : a[1])
 })
 
 /* ---------- Visores ---------- */

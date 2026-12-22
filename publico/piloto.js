@@ -45,6 +45,7 @@
       $('titulo').textContent = cfg.nombre
       $('dron').textContent = cfg.dron
       $('clave').value = ''
+      document.body.className = 'piloto'
       $('entrar').hidden = true
       $('dentro').hidden = false
       $('rtmp').textContent = cfg.rtmp

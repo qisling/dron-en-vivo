@@ -1,4 +1,12 @@
-# Drones en vivo
+# Triles
+
+<img src="publico/icono-512.png" width="120" alt="Logo de Triles">
+
+Video y datos de vuelo de varios drones, en vivo y por link.
+
+El nombre viene del trile, un pájaro chileno negro de hombros amarillos. En el logo, las cuatro hélices del dron forman el visor de una cámara, las dos de arriba son los hombros del trile y el centro se enciende en rojo cuando hay video en vivo.
+
+## Cómo funciona
 
 El control de cada dron envía su video a un servidor suyo. Usted crea links que vencen y se los manda a quien deba mirar. Se abren en cualquier navegador, sin instalar nada. Admite hasta 12 drones.
 
@@ -25,7 +33,7 @@ Límites de esta forma:
 - El túnel gratuito de Cloudflare está pensado para pruebas y no garantiza que esté siempre disponible. El video de quien mira pasa por Cloudflare.
 - El computador sube el video una vez por cada persona que mira: unos 3 Mbps por persona y por dron.
 
-Los drones y las claves se guardan en la carpeta `DronesEnVivo` del usuario.
+Los drones y las claves se guardan en la carpeta `Triles` del usuario.
 
 ## En un servidor
 

@@ -6,7 +6,7 @@
   const ficha = new URLSearchParams(location.hash.slice(1)).get('p') || ''
   const ws0 = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host
   const TODOS = 'todos'
-  const COLORES = ['#ffc61a', '#62c8ff', '#8fe388', '#ff9de0', '#ffffff', '#ffa35c']
+  const COLORES = ['#ffd166', '#6fd3ff', '#9be08a', '#ffa9dd', '#ffffff', '#ffb07a']
 
   let control = null
   let terminado = false
@@ -38,7 +38,7 @@
       this.video = crear('video')
       Object.assign(this.video, { muted: true, autoplay: true, playsInline: true, disableRemotePlayback: true })
       this.msj = crear('div', 'mensaje')
-      this.tit = crear('strong'); this.txt = crear('span'); this.msj.append(this.tit, this.txt)
+      this.tit = crear('strong'); this.txt = crear('span'); this.msj.append(document.querySelector('.logo').cloneNode(true), this.tit, this.txt)
       this.tocar = crear('button', 'tocar', 'Tocar para ver el video'); this.tocar.type = 'button'; this.tocar.hidden = true
       this.rotulo = crear('button', 'rotulo'); this.rotulo.type = 'button'
       this.el.append(this.video, this.msj, this.tocar, this.rotulo)
@@ -121,6 +121,7 @@
       const [e, , titulo, texto] = this.situacion
       this.el.hidden = !aLaVista(this)
       this.msj.hidden = !titulo
+      this.msj.classList.toggle('busca', e !== 'cae' || !conectado())
       this.tit.textContent = titulo
       this.txt.textContent = elegido === TODOS ? '' : texto
       this.rotulo.hidden = elegido !== TODOS
@@ -158,7 +159,7 @@
     $('escenas').classList.toggle('varias', id === TODOS)
     $('uno').hidden = id === TODOS; $('varios').hidden = id !== TODOS
     vistas.forEach((v) => v.ajustar())
-    pintar(); datos(); encuadrar(true)
+    repartir(); pintar(); datos(); encuadrar(true)
   }
   // Mientras el usuario no elija, se muestra el dron que esté transmitiendo
   function elegirSolo () {
@@ -181,7 +182,7 @@
       const b = crear('button', '', v.nombre); b.type = 'button'; b.dataset.id = v.id; b.onclick = () => elegir(v.id, true); return b
     }))
     if (elegido === TODOS && vistas.length < 2) elegido = null
-    elegirSolo(); pintar(); datos()
+    elegirSolo(); repartir(); pintar(); datos()
   }
 
   function fin () {
@@ -231,7 +232,7 @@
       return
     }
     $('titulo').textContent = m.nombre
-    document.title = 'Video en vivo · ' + m.nombre
+    document.title = m.nombre + ', video en vivo'
     const vence = new Date(m.vence - (m.ahora - Date.now()))
     $('vence').textContent = 'Vigente hasta las ' + vence.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false }) + '.'
     conDatos = m.datos
@@ -267,6 +268,21 @@
     return d
   }
 
+  function carga (c, v) {
+    if (v === null) return c
+    const b = crear('div', 'carga'); const i = crear('i'); i.style.width = Math.max(0, Math.min(100, v)) + '%'
+    b.append(i); c.append(b)
+    return c
+  }
+  function flecha (c, grados) {
+    if (grados === null) return c
+    const t = document.createElement('template')
+    t.innerHTML = '<svg class="flecha" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 13 14 8 11 3 14Z" fill="currentColor"/></svg>'
+    t.content.firstChild.style.transform = `rotate(${grados}deg)`
+    c.querySelector('dd').prepend(t.content)
+    return c
+  }
+
   function datos () {
     if (!conDatos || terminado) return
     for (const v of vistas) moverEnMapa(v)
@@ -286,11 +302,11 @@
       const dist = metros(d.distancia)
       $('principales').replaceChildren(
         celda('Altura', n(d.altura), 'm'), celda('Velocidad', kmh(d.velocidad), 'km/h'),
-        celda('Distancia', dist[0], dist[1]), celda('Batería', n(d.bateria), '%', baja(d)))
+        celda('Distancia', dist[0], dist[1]), carga(celda('Batería', n(d.bateria), '%', baja(d)), d.bateria))
       const sat = d.satelites === null ? '–' : n(Math.max(d.satelites, d.satelitesRtk || 0)) + (d.rtkFijo ? ' RTK' : '')
       $('otros').replaceChildren(
         celda('Vel. vertical', n(d.velVertical, 1), 'm/s'),
-        celda('Rumbo', d.rumbo === null ? '–' : `${n(d.rumbo)}° ${RUMBOS[Math.round(d.rumbo / 45) % 8]}`),
+        flecha(celda('Rumbo', d.rumbo === null ? '–' : `${n(d.rumbo)}° ${RUMBOS[Math.round(d.rumbo / 45) % 8]}`), d.rumbo),
         celda('Viento', n(d.viento, 1), 'm/s ' + (d.vientoDesde || '')), celda('Satélites', sat),
         celda('Láser', d.laser !== null ? n(d.laser) : (d.laserEstado || '–'), d.laser !== null ? 'm' : ''), celda('Modo', d.modo || '–'))
       punto(0, 'Dron', d.dron); punto(1, 'Objetivo', d.objetivo)
@@ -337,6 +353,8 @@
     mapa = L.map('mapa').setView([-36.82, -73.05], 11)
     mapa.attributionControl.setPrefix('')
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa)
+    // El panel cambia de tamaño al llegar los datos: sin esto el mapa queda descentrado
+    new ResizeObserver(() => { mapa.invalidateSize({ animate: false }); encuadrado = null; encuadrar(true) }).observe($('mapa'))
     mapa.on('dragstart', () => { seguir = false; $('bSeguir').setAttribute('aria-pressed', 'false') })
   }
   function moverEnMapa (v) {
@@ -383,7 +401,7 @@
   }
   $('bMapa').onclick = () => {
     const oculto = $('mapa').hidden = !$('mapa').hidden
-    $('bMapa').setAttribute('aria-pressed', String(!oculto)); $('bSeguir').hidden = oculto
+    $('bMapa').setAttribute('aria-expanded', String(!oculto)); $('bMapa').textContent = oculto ? 'Mostrar' : 'Ocultar'; $('bSeguir').hidden = oculto
     if (!oculto && mapa) { mapa.invalidateSize(); encuadrar(true) }
   }
   $('bSeguir').onclick = () => {
@@ -394,9 +412,25 @@
   /* ---------- Pantalla completa ---------- */
 
   const escenas = $('escenas')
-  const salirLlena = () => { escenas.classList.remove('llena'); document.body.style.overflow = '' }
-  const llena = () => { escenas.classList.add('llena'); document.body.style.overflow = 'hidden' }
-  $('bPantalla').onclick = () => { if (escenas.requestFullscreen) escenas.requestFullscreen().catch(llena); else llena() }
+  // Con varios drones, elige las columnas que dejan cada video lo más grande posible
+  function repartir () {
+    const amplia = innerWidth >= 900 || document.fullscreenElement || escenas.classList.contains('llena')
+    let mejor = 1; let area = 0
+    const total = vistas.length; const W = escenas.clientWidth; const H = escenas.clientHeight
+    for (let c = 1; c <= total; c++) { const w = Math.min(W / c, H / Math.ceil(total / c) * 16 / 9); if (w > area) { area = w; mejor = c } }
+    const apaisado = !amplia && innerWidth > innerHeight
+    escenas.style.gridTemplateColumns = elegido === TODOS ? `repeat(${amplia ? mejor : apaisado ? 2 : 1}, minmax(0, 1fr))` : ''
+  }
+  new ResizeObserver(repartir).observe(escenas)
+  document.addEventListener('fullscreenchange', repartir)
+  const salirLlena = () => { escenas.classList.remove('llena'); document.body.style.overflow = ''; repartir() }
+  const llena = () => { escenas.classList.add('llena'); document.body.style.overflow = 'hidden'; repartir() }
+  $('bPantalla').onclick = () => {
+    if (document.fullscreenElement) return document.exitFullscreen()
+    if (escenas.classList.contains('llena')) return salirLlena()
+    if (escenas.requestFullscreen) escenas.requestFullscreen().catch(llena)
+    else llena()
+  }
   escenas.addEventListener('click', (e) => { if (escenas.classList.contains('llena') && !e.target.closest('button')) salirLlena() })
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') salirLlena() })
 

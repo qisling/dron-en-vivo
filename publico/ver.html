@@ -4,21 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0d0d0b">
-<title>Video en vivo</title>
+<meta name="theme-color" content="#13232c">
+<title>Triles, video en vivo</title>
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+<meta property="og:title" content="Triles">
+<meta property="og:description" content="Video en vivo. Toque para ver la transmisión.">
+<meta property="og:image" content="{{BASE}}/icono-512.png">
 <link rel="stylesheet" href="/lib/leaflet.css">
 <link rel="stylesheet" href="/estilo.css">
 </head>
 <body class="ver">
 <header class="barra">
-  <h1 id="titulo">Video en vivo</h1>
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M49.5 37.6A10.5 10.5 0 1 1 37.6 49.5M26.4 49.5A10.5 10.5 0 1 1 14.5 37.6" stroke="currentColor" fill="none" stroke-width="5.6" stroke-linecap="round"/><path class="hombros" d="M14.5 26.4A10.5 10.5 0 1 1 26.4 14.5M37.6 14.5A10.5 10.5 0 1 1 49.5 26.4" fill="none" stroke-width="5.6" stroke-linecap="round"/><circle class="luz" cx="32" cy="32" r="6.6"/></svg>
+  <h1 id="titulo">Triles</h1>
+  <nav id="selector" class="selector" aria-label="Elegir dron" hidden></nav>
   <p id="estado" class="estado" role="status" data-e="espera">Conectando</p>
 </header>
-<nav id="selector" class="selector" aria-label="Elegir dron" hidden></nav>
-<main id="cuerpo" class="visor">
+<main id="cuerpo" class="visor solo">
   <section id="escenas" class="escenas" aria-label="Video">
-    <div id="mensaje" class="mensaje"><strong id="msjTitulo">Conectando…</strong><span id="msjTexto">Un momento.</span></div>
+    <div id="mensaje" class="mensaje"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M49.5 37.6A10.5 10.5 0 1 1 37.6 49.5M26.4 49.5A10.5 10.5 0 1 1 14.5 37.6" stroke="currentColor" fill="none" stroke-width="5.6" stroke-linecap="round"/><path class="hombros" d="M14.5 26.4A10.5 10.5 0 1 1 26.4 14.5M37.6 14.5A10.5 10.5 0 1 1 49.5 26.4" fill="none" stroke-width="5.6" stroke-linecap="round"/><circle class="luz" cx="32" cy="32" r="6.6"/></svg><strong id="msjTitulo">Conectando…</strong><span id="msjTexto">Un momento.</span></div>
     <div id="sobre" class="sobre" aria-hidden="true"></div>
+    <button id="bPantalla" class="pantalla" type="button" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </section>
   <aside id="datos" class="datos" hidden aria-label="Datos de vuelo">
     <div id="uno">
@@ -30,17 +37,15 @@
       <thead><tr><th scope="col">Dron</th><th scope="col">Altura</th><th scope="col">Velocidad</th><th scope="col">Batería</th></tr></thead>
       <tbody></tbody>
     </table>
+    <div class="cabmapa">
+      <h2>Mapa</h2>
+      <button id="bSeguir" type="button" aria-pressed="true" hidden>Seguir</button>
+      <button id="bMapa" type="button" aria-expanded="true" hidden>Ocultar</button>
+    </div>
     <div id="mapa" class="mapa" aria-label="Mapa con la posición de los drones"></div>
   </aside>
 </main>
-<footer class="pie">
-  <p><span id="vence"></span> Solo lectura. No reenvíe este link.</p>
-  <div class="botones">
-    <button id="bMapa" type="button" aria-pressed="true" hidden>Mapa</button>
-    <button id="bSeguir" type="button" aria-pressed="true" hidden>Seguir</button>
-    <button id="bPantalla" type="button">Pantalla completa</button>
-  </div>
-</footer>
+<footer class="pie"><span id="vence"></span> Solo lectura. No reenvíe este link.</footer>
 <script src="/lib/mpegts.js"></script>
 <script src="/lib/leaflet.js"></script>
 <script src="/ver.js"></script>

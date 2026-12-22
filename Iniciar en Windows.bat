@@ -1,5 +1,5 @@
 @echo off
-title Drones en vivo - deje esta ventana abierta
+title Triles - deje esta ventana abierta
 cd /d "%~dp0"
 where node >nul 2>nul
 if not errorlevel 1 goto hayNode

@@ -17,6 +17,7 @@
 
   function fuera (inicial) {
     clearInterval(reloj); reloj = null
+    document.body.classList.add('puerta')
     $('dentro').hidden = true; $('estado').hidden = true
     $('inicio').hidden = !inicial; $('entrar').hidden = Boolean(inicial)
     ;(inicial ? ($('codigo').value ? $('nueva1') : $('codigo')) : $('clave')).focus()
@@ -29,6 +30,7 @@
       else { $('estado').hidden = false; $('estado').dataset.e = 'cae'; $('estado').textContent = 'Sin conexión' }
       return
     }
+    document.body.classList.remove('puerta')
     $('inicio').hidden = $('entrar').hidden = true; $('dentro').hidden = false; $('estado').hidden = false
     $('titulo').textContent = e.nombre
     if (document.activeElement !== $('nombre')) $('nombre').value = e.nombre
@@ -41,11 +43,11 @@
     $('sinTunel').hidden = !e.local || Boolean(e.publica)
     $('sinRed').hidden = !e.local || Boolean(e.control)
     $('licencia').textContent = conLicencia ? 'Guardada. Escríbala de nuevo solo si quiere cambiarla.' : 'Falta. Sin ella funciona el video, pero no los datos de vuelo.'
-    pintarDrones(); pintarElegir(); pintarLinks(e.links)
+    pintarDrones(); pintarElegir(); pintarLinks([...e.links.filter((x) => x.ficha), ...e.links.filter((x) => !x.ficha)])
     if (!reloj) reloj = setInterval(refrescar, 4000)
   }
 
-  function boton (texto, f) { const b = crear('button', '', texto); b.type = 'button'; b.onclick = f; return b }
+  function boton (texto, f, clase) { const b = crear('button', clase, texto); b.type = 'button'; b.onclick = f; return b }
   async function copia (texto, b) {
     const antes = b.dataset.texto || (b.dataset.texto = b.textContent)
     try { await navigator.clipboard.writeText(texto); b.textContent = 'Copiado' } catch (e) { prompt('Copie el texto:', texto) }
@@ -84,7 +86,7 @@
       a.append(
         boton('Cambiar nombre', intentar(async () => { const n = prompt('Nombre del dron:', d.nombre); if (n) await pedir('dron', { id: d.id, accion: 'renombrar', nombre: n }) })),
         boton('Claves nuevas', intentar(async () => { if (confirm(`¿Crear claves nuevas para ${d.nombre}? Las actuales dejarán de servir y habrá que conectar el control otra vez.`)) await pedir('dron', { id: d.id, accion: 'claves' }) })),
-        boton('Quitar', intentar(async () => { if (confirm(`¿Quitar ${d.nombre}? Se corta su transmisión y desaparece de los links.`)) await pedir('dron', { id: d.id, accion: 'quitar' }) })))
+        boton('Quitar', intentar(async () => { if (confirm(`¿Quitar ${d.nombre}? Se corta su transmisión y desaparece de los links.`)) await pedir('dron', { id: d.id, accion: 'quitar' }) }), 'corta'))
       det.append(a); li.append(det)
       return li
     }))
@@ -136,7 +138,7 @@
       copiar.disabled = !lugar.links
       a.append(copiar)
       if (navigator.share && lugar.links) a.append(boton('Compartir', () => navigator.share({ title: 'Video en vivo', url }).catch(() => {})))
-      a.append(boton('Anular', intentar(async () => { if (confirm(`¿Anular el link de ${x.etiqueta}? Quien lo esté mirando dejará de ver el video.`)) await pedir('anular', { id: x.id }) })))
+      a.append(boton('Anular', intentar(async () => { if (confirm(`¿Anular el link de ${x.etiqueta}? Quien lo esté mirando dejará de ver el video.`)) await pedir('anular', { id: x.id }) }), 'corta'))
       li.append(a)
       return li
     }))
