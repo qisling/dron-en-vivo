@@ -1,7 +1,7 @@
 // Sigue el punto que marca el láser de la cámara: por dónde ha pasado, hacia dónde va y a qué velocidad.
 // Solo tiene sentido si el piloto mantiene a la persona o el vehículo en el centro de la imagen.
 // El recorrido queda en memoria unos minutos y no se guarda en disco.
-const VENTANA = 8000 // tiempo que se promedia, porque el láser salta algunos metros entre una lectura y otra
+const VENTANA = 10_000 // tiempo que se promedia: DJI manda un dato cada 2 segundos, y el láser salta algunos metros entre una lectura y otra
 const MEMORIA = 10 * 60_000
 
 const GRADO = 111320

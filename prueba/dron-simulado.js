@@ -42,17 +42,20 @@ function corredor (s, lat, lon) {
 }
 let t = 0
 setInterval(() => {
-  t++
+  t += 2 // DJI manda un dato cada 2 segundos
   const a = t / 25 + k
-  const cLat = -36.8270 + (k - 1) * 0.006; const cLon = -73.0503 + (k - 1) * 0.008
+  const cLat = -36.8270 + (k - 1) * 0.0012; const cLon = -73.0503 + (k - 1) * 0.0022
   const lat = cLat + Math.cos(a) * 0.0022; const lon = cLon + Math.sin(a) * 0.0028
   const rumbo = ((a * 180 / Math.PI + 90) % 360 + 540) % 360 - 180
   const [oLat, oLon] = corredor(t, cLat, cLon); const perdido = k !== 1 || t % 120 > 90
+  // La cámara apunta al corredor; el suelo está 6 m más abajo que el punto de despegue
+  const altura = 118.6 - (k - 1) * 40; const dn = (oLat - lat) / M; const de = (oLon - lon) / M * Math.cos(lat * Math.PI / 180); const lejos = Math.hypot(dn, de)
+  const giro = Math.atan2(de, dn) * 180 / Math.PI; const inclinacion = -Math.atan2(altura + 6, lejos) * 180 / Math.PI
   c.publish(`thing/product/${control}/osd`, sobre({ data: { capacity_percent: 77, latitude: lat, longitude: lon } }))
   c.publish(`thing/product/${nave}/osd`, sobre({ data: {
-    mode_code: 3, attitude_head: Math.round(rumbo), horizontal_speed: 8.4 / k, vertical_speed: -0.3, elevation: 118.6 - (k - 1) * 40, height: 140, home_distance: 1240.5 / k,
+    mode_code: 3, attitude_head: Math.round(rumbo), horizontal_speed: 8.4 / k, vertical_speed: -0.3, elevation: altura, height: 140, home_distance: 1240.5 / k,
     battery: { capacity_percent: Math.max(5, (k === 1 ? 64 : 23) - Math.floor(t / 30)), remain_flight_time: 1320 }, position_state: { is_fixed: 2, gps_number: 24, rtk_number: 31, quality: 5 },
     wind_speed: 42, wind_direction: 6, latitude: lat, longitude: lon,
-    '83-0-0': { gimbal_pitch: -32, gimbal_roll: 0, gimbal_yaw: 20, measure_target_distance: 214.7, measure_target_latitude: oLat, measure_target_longitude: oLon, measure_target_altitude: 12, measure_target_error_state: perdido ? 3 : 0, payload_index: '83-0-0' }
+    '83-0-0': { gimbal_pitch: inclinacion, gimbal_roll: 0, gimbal_yaw: giro, measure_target_distance: Math.hypot(lejos, altura + 6), measure_target_latitude: oLat, measure_target_longitude: oLon, measure_target_altitude: 12, measure_target_error_state: perdido ? 3 : 0, payload_index: '83-0-0' }
   } }))
-}, 1000)
+}, 2000)

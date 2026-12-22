@@ -46,6 +46,9 @@ export function normalizar (d) {
     modo: MODOS[d.mode_code] || null,
     rumbo: rumbo === null ? null : (Math.round(rumbo) + 360) % 360,
     camara: camara && num(camara.gimbal_yaw) !== null ? (Math.round(camara.gimbal_yaw) + 360) % 360 : null,
+    // DJI mide el giro desde el norte geográfico, y la inclinación desde el horizonte: -90 es hacia abajo
+    giroCamara: camara ? num(camara.gimbal_yaw) : null,
+    inclinacion: camara ? num(camara.gimbal_pitch) : null,
     laser: laserOk ? laser.measure_target_distance : null,
     laserEstado: laser && !laserOk ? (LASER[laser.measure_target_error_state] || null) : null,
     dron: coord(d.latitude, d.longitude),

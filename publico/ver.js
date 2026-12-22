@@ -48,6 +48,7 @@
       this.atraso = crear('p', 'atraso')
       this.lugar = crear('p', 'lugar'); this.lugar.hidden = true
       this.rastro = [] // tramos del recorrido del objetivo
+      this.cola = [] // datos recientes, para rotular cada imagen con la calle de ese momento y no de después
       this.el.append(this.video, this.msj, this.tocar, this.rotulo, this.atraso, this.lugar)
       this.tocar.onclick = () => this.reproducir()
       this.rotulo.onclick = () => elegir(this.id, true)
@@ -245,6 +246,7 @@
       if (m.tipo === 'rastro') { v.rastro = []; for (const p of m.p) anotar(v, [p[0], p[1]], p[2]); datos() }
       if (m.tipo === 'datos') {
         v.dato = m.d; v.datoEn = Date.now()
+        v.cola = [...v.cola.slice(-30), { d: m.d, en: v.datoEn }]
         if (m.d && m.d.objetivo) anotar(v, m.d.objetivo, m.corte)
         datos()
       }
@@ -295,7 +297,7 @@
   const con = (v, texto, unidad) => v === null ? '–' : texto + ' ' + unidad
   const RUMBOS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
   const metros = (v) => v === null ? ['–', ''] : v >= 1000 ? [n(v / 1000, 2), 'km'] : [n(v), 'm']
-  const VACIO = { velocidad: null, velVertical: null, altura: null, distancia: null, bateria: null, satelites: null, satelitesRtk: null, rtkFijo: false, viento: null, vientoDesde: null, modo: null, rumbo: null, laser: null, laserEstado: null, dron: null, objetivo: null, minutos: null, calle: null, calleObjetivo: null, mov: null, perdido: null }
+  const VACIO = { velocidad: null, velVertical: null, altura: null, distancia: null, bateria: null, satelites: null, satelitesRtk: null, rtkFijo: false, viento: null, vientoDesde: null, modo: null, rumbo: null, laser: null, laserEstado: null, dron: null, objetivo: null, minutos: null, calle: null, calleObjetivo: null, mov: null, perdido: null, mira: null }
   const baja = (d) => d.bateria !== null && d.bateria <= 25 ? 'baja' : ''
 
   /* ---------- Dónde está y hacia dónde va ---------- */
@@ -310,9 +312,10 @@
     if (t.length > 1200) t.shift()
     if (v.rastro.length > 40) v.rastro.shift()
   }
-  // Dos líneas: dónde, y hacia dónde
-  function situar (v) {
-    const d = v.dato || VACIO
+  // Dos líneas: qué calle se ve, y hacia dónde va lo que se sigue
+  function situar (d, en) {
+    if (!d) return ['', '']
+    const { mira } = d
     if (d.objetivo) {
       let mov = ''
       if (d.mov && d.mov.vel) {
@@ -322,23 +325,32 @@
       } else if (d.mov && d.seguido) mov = 'Detenido'
       return [enCalle(d.calleObjetivo), mov]
     }
-    if (d.perdido) return ['Último punto hace ' + hace(d.perdido.hace + Date.now() - v.datoEn), enCalle(d.perdido.calle)]
-    return [d.calle ? (d.calle.metros ? `Dron a ${d.calle.metros} m de ` : 'Dron sobre ') + d.calle.nombre : '', '']
+    const visto = d.perdido ? 'Último punto hace ' + hace(d.perdido.hace + Date.now() - en) + (d.perdido.calle ? ': ' + enCalle(d.perdido.calle) : '') : ''
+    if (mira && d.calleObjetivo) return [(mira.margen > 30 && !d.calleObjetivo.metros ? 'Cerca de ' : '') + enCalle(d.calleObjetivo), visto || `Centro de la imagen, margen de ${mira.margen} m`]
+    if (mira) return ['Cámara hacia el ' + HACIA[Math.round(mira.rumbo / 45) % 8], visto || (mira.p ? '' : 'Para saber la calle, inclínela más o encienda el láser')]
+    return [d.calle ? (d.calle.metros ? `Dron a ${d.calle.metros} m de ` : 'Dron sobre ') + d.calle.nombre : '', visto]
+  }
+  // El video llega más tarde que los datos: se usa el dato de cuando se captó la imagen que está en pantalla
+  function deLaImagen (v, ahora) {
+    const atras = ahora - Math.max(0, (v.retraso || 0) - 400)
+    while (v.cola.length > 1 && v.cola[1].en <= atras) v.cola.shift()
+    return v.cola[0] || { d: null, en: 0 }
   }
   function rotularLugar (v, ahora) {
-    const [a, b] = conDatos && ahora - v.datoEn < 10000 && v.estado.envivo ? situar(v) : ['', '']
+    const { d, en } = deLaImagen(v, ahora)
+    const [a, b] = conDatos && ahora - v.datoEn < 10000 && v.estado.envivo ? situar(d, en) : ['', '']
     const h = a + '\n' + b
     if (v.lugarEra === h) return
     v.lugarEra = h
     v.lugar.hidden = !(a || b)
-    v.lugar.classList.toggle('perdido', Boolean(v.dato && v.dato.perdido))
+    v.lugar.classList.toggle('perdido', Boolean(d && d.perdido))
     v.lugar.replaceChildren(...[a && crear('strong', '', a), b && crear('span', '', b)].filter(Boolean))
   }
   $('bAviso').onclick = async () => {
     const v = actual(); const d = v && v.dato
-    const punto = d && (d.objetivo || (d.perdido && d.perdido.p))
+    const punto = d && (d.objetivo || (d.perdido ? d.perdido.p : d.mira && d.mira.p))
     if (!punto) return
-    const texto = [...situar(v).filter(Boolean), 'Hora ' + new Date().toLocaleTimeString('es-CL', { hour12: false }), `https://maps.google.com/?q=${punto[0].toFixed(6)},${punto[1].toFixed(6)}`].join('. ').replace(/\. https/, '\nhttps')
+    const texto = [...situar(d, v.datoEn).filter(Boolean), 'Hora ' + new Date().toLocaleTimeString('es-CL', { hour12: false }), `https://maps.google.com/?q=${punto[0].toFixed(6)},${punto[1].toFixed(6)}`].join('. ').replace(/\. https/, '\nhttps')
     const b = $('bAviso')
     try { await navigator.clipboard.writeText(texto); b.textContent = 'Copiado' } catch (e) { b.textContent = 'Este navegador no deja copiar' }
     setTimeout(() => { b.textContent = 'Copiar ubicación para enviar' }, 1800)
@@ -392,8 +404,8 @@
         flecha(celda('Rumbo', d.rumbo === null ? '–' : `${n(d.rumbo)}° ${RUMBOS[Math.round(d.rumbo / 45) % 8]}`), d.rumbo),
         celda('Viento', n(d.viento, 1), 'm/s ' + (d.vientoDesde || '')), celda('Satélites', sat),
         celda('Láser', d.laser !== null ? n(d.laser) : (d.laserEstado || '–'), d.laser !== null ? 'm' : ''), celda('Modo', d.modo || '–'))
-      punto(0, 'Dron', d.dron, enCalle(d.calle)); punto(1, 'Objetivo', d.objetivo, enCalle(d.calleObjetivo))
-      $('bAviso').hidden = !(d.objetivo || d.perdido)
+      punto(0, 'Dron', d.dron, enCalle(d.calle)); punto(1, d.objetivo || !d.mira ? 'Objetivo' : 'Imagen, aprox.', d.mira && d.mira.p, enCalle(d.calleObjetivo))
+      $('bAviso').hidden = !(d.objetivo || d.perdido || (d.mira && d.mira.p))
       $('sobre').textContent = d.altura === null ? '' : `${v.nombre}   ${n(d.altura)} m   ${kmh(d.velocidad)} km/h   ${n(d.bateria)} %` + (d.minutos === null ? '' : ` (${d.minutos} min)`) + (d.laser !== null ? `   Láser ${n(d.laser)} m` : '')
     }
     viejos(Date.now())
@@ -413,22 +425,23 @@
   function punto (i, nombre, c, calle) {
     if (!puntos[i]) {
       const b = crear('button'); b.type = 'button'
-      const v = crear('b'); const k = crear('em')
-      b.append(crear('span', '', nombre), v, k)
+      const v = crear('b'); const k = crear('em'); const s = crear('span')
+      b.append(s, v, k)
       b.onclick = async () => {
         if (!puntos[i].c) return
         try { await navigator.clipboard.writeText(puntos[i].c); v.textContent = 'Copiado' } catch (e) { v.textContent = puntos[i].c }
         puntos[i].hasta = Date.now() + 1500
       }
       $('puntos').append(b)
-      puntos[i] = { b, v, k, c: '', hasta: 0 }
+      puntos[i] = { b, s, v, k, c: '', hasta: 0 }
     }
     const p = puntos[i]
     p.c = c ? c[0].toFixed(6) + ', ' + c[1].toFixed(6) : ''
     p.b.disabled = !c
+    p.s.textContent = nombre
     p.k.textContent = calle
     p.b.title = c ? 'Copiar coordenadas' : ''
-    if (Date.now() > p.hasta) p.v.textContent = p.c || (nombre === 'Objetivo' ? 'Láser apagado o sin medir' : 'Sin posición')
+    if (Date.now() > p.hasta) p.v.textContent = p.c || (!i ? 'Sin posición' : nombre === 'Objetivo' ? 'Láser apagado o sin medir' : 'Cámara muy horizontal')
   }
 
   /* ---------- Mapa ---------- */
@@ -459,12 +472,13 @@
     }
     const svg = v.marca.getElement() && v.marca.getElement().firstElementChild
     if (svg) svg.style.transform = `rotate(${d.rumbo || 0}deg)`
-    if (d.objetivo && aLaVista(v)) {
+    const foco = d.mira && d.mira.p
+    if (foco && aLaVista(v)) {
       if (!v.mira) {
-        v.mira = L.marker(d.objetivo, { keyboard: false, interactive: false, icon: L.divIcon({ className: 'm-obj', iconSize: [26, 26], html: '<svg width="26" height="26" viewBox="-13 -13 26 26"><circle r="8" fill="none" stroke="#14130d" stroke-width="5"/><circle r="8" fill="none" stroke="#ff5b45" stroke-width="3"/><circle r="2.5" fill="#ff5b45" stroke="#14130d"/></svg>' }) }).addTo(mapa)
+        v.mira = L.marker(foco, { keyboard: false, interactive: false, icon: L.divIcon({ className: 'm-obj', iconSize: [26, 26], html: '<svg width="26" height="26" viewBox="-13 -13 26 26"><circle r="8" fill="none" stroke="#14130d" stroke-width="5"/><circle r="8" fill="none" stroke="#ff5b45" stroke-width="3"/><circle r="2.5" fill="#ff5b45" stroke="#14130d"/></svg>' }) }).addTo(mapa)
         v.linea = L.polyline([], { color: '#ff5b45', weight: 2, dashArray: '5 5', interactive: false }).addTo(mapa)
       }
-      v.mira.setLatLng(d.objetivo); v.linea.setLatLngs([d.dron, d.objetivo])
+      v.mira.setLatLng(foco).setOpacity(d.mira.exacto ? 1 : 0.6); v.linea.setLatLngs([d.dron, foco])
     } else if (v.mira) { v.mira.remove(); v.linea.remove(); v.mira = v.linea = null }
   }
   // Por dónde ha pasado el objetivo y, si se perdió, hasta dónde pudo llegar corriendo
@@ -500,11 +514,12 @@
     const v = actual()
     if (!v || !v.marca) return
     // Con objetivo, el mapa muestra a la vez el dron, el objetivo y, si se perdió, su alcance
-    const d = v.dato; const foco = d && (d.objetivo || (d.perdido && d.perdido.p))
+    const d = v.dato; const foco = d && ((d.perdido && d.perdido.p) || (d.mira && d.mira.p))
     if (foco && zoomManual) { mapa.panTo(foco); encuadrado = null; return }
     if (foco) {
       const caja = L.latLngBounds([v.marca.getLatLng(), foco])
       if (v.cerco) caja.extend(v.cerco.getBounds())
+      if (d.mira && d.mira.p) caja.extend(d.mira.p)
       const sobra = mapa.getBoundsZoom(caja) - mapa.getZoom()
       if (encuadrado !== 'par' + v.id || sobra < 0 || (sobra > 1 && mapa.getZoom() < 17)) ajustarMapa(() => mapa.fitBounds(caja, { maxZoom: 17, padding: [36, 36], animate: false }))
       encuadrado = 'par' + v.id

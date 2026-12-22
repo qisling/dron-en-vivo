@@ -98,8 +98,10 @@ Antes de medir, el visor muestra "Retraso mayor a…", porque no puede saber lo 
 
 Necesita los datos de vuelo (la licencia de DJI en **Ajustes**) y un link que los incluya. Con la imagen sola no se puede saber dónde está el dron.
 
-- **Láser apagado:** se muestra la calle sobre la que está el dron.
-- **Láser encendido:** se muestra la calle del punto que está al centro de la imagen y, si se mueve, hacia dónde va, a qué velocidad y cuál es la próxima calle. El mapa dibuja el recorrido de los últimos 10 minutos.
+- **Calle de la imagen:** el visor nombra la calle que está al centro de la imagen y va cambiando a medida que la cámara se mueve. Se calcula con la posición y altura del dron y el ángulo de la cámara, que DJI entrega cada 2 segundos.
+- **Con el láser apagado es aproximada**, porque supone que el terreno está a la altura del despegue. El margen se muestra en pantalla. Si la cámara está muy horizontal, se muestra solo hacia dónde apunta, para no nombrar una calle equivocada.
+- **Encienda el láser unos segundos al llegar:** corrige la altura del terreno y la orientación de la cámara, y esa corrección sirve 15 minutos en unos 800 m a la redonda.
+- **Con el láser encendido** se usa el punto exacto y, si se mueve, se muestra hacia dónde va, a qué velocidad y cuál es la próxima calle. El mapa dibuja el recorrido de los últimos 10 minutos.
 - **Si el láser pierde un punto que se movía:** se muestra dónde estaba y hace cuánto, y un círculo con lo que alcanza a recorrer alguien que corre a 12 km/h en línea recta.
 
 El rumbo y la velocidad son los del punto que marca el láser: valen para la persona solo si el piloto la mantiene al centro. Si la cámara barre el lugar, los números siguen a la cámara.

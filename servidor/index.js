@@ -11,6 +11,7 @@ import { SesionRTMP } from './rtmp.js'
 import { crearTelemetria } from './telemetria.js'
 import { Calles } from './calles.js'
 import { Seguimiento } from './seguimiento.js'
+import { Mirada } from './mirada.js'
 import { entorno } from './entorno.js'
 
 const env = process.env
@@ -50,15 +51,18 @@ almacen.drones.forEach(abrirCanal)
 const telemetria = await crearTelemetria({ buscarDron: (u, k) => almacen.dronPorDatos(u, k), log })
 const calles = new Calles({ carpeta: CARPETA, fuente: env.CALLES_URL, log })
 const seguimientos = new Map() // id del dron -> recorrido del punto que marca su láser
+const miradas = new Map() // id del dron -> a qué punto del suelo mira su cámara
 
 // Agrega a los datos de vuelo lo que se deduce de ellos: calles, rumbo del objetivo y último punto visto
 function ampliar (id, d) {
   if (!d) return d
   const s = seguimientos.get(id); const mov = d.objetivo && s ? s.movimiento : null
   const perdido = !d.objetivo && s ? s.perdido() : null
+  if (!miradas.has(id)) miradas.set(id, new Mirada())
+  const mira = miradas.get(id).calcular(d)
   return {
-    ...d, calle: calles.de(d.dron), mov, seguido: Boolean(s && s.semovio),
-    calleObjetivo: calles.de(d.objetivo, mov && mov.vel ? mov.rumbo : null),
+    ...d, calle: calles.de(d.dron), mira, mov, seguido: Boolean(s && s.semovio),
+    calleObjetivo: calles.de(mira && mira.p, mov && mov.vel ? mov.rumbo : null),
     perdido: perdido && { ...perdido, calle: calles.de(perdido.p) }
   }
 }
@@ -228,7 +232,7 @@ const rutas = {
     if (c.accion === 'quitar') {
       almacen.quitarDron(d.id)
       canales.get(d.id).apagar('se quitó el dron')
-      telemetria.expulsar(d.id); canales.delete(d.id); seguimientos.delete(d.id); avisarLista()
+      telemetria.expulsar(d.id); canales.delete(d.id); seguimientos.delete(d.id); miradas.delete(d.id); avisarLista()
       log(`Dron quitado: ${d.nombre}`)
       return { ok: true }
     }

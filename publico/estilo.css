@@ -90,7 +90,7 @@ body.ver { display: flex; flex-direction: column; min-height: 100dvh; }
 .lugar { left: 10px; bottom: 10px; z-index: 2; max-width: calc(100% - 74px); padding: 8px 12px; border-radius: 4px; line-height: 1.3; pointer-events: none; }
 .lugar strong, .lugar span { display: block; }
 .lugar strong { font-size: 1.12rem; font-weight: 600; }
-.lugar.perdido strong { color: var(--aviso); }
+.lugar.perdido span { color: var(--aviso); }
 .varias .lugar { font-size: .94rem; }
 .varias .lugar strong { font-size: 1rem; }
 .pantalla { right: 10px; bottom: 10px; z-index: 2; width: 44px; padding: 0; display: grid; place-items: center; }
