@@ -84,17 +84,39 @@ Los nombres de los menús pueden variar según la versión y el idioma. Se trans
 
 Al crear un link elija si muestra todos los drones o solo algunos, y si incluye los datos de vuelo y el mapa. "Anular" corta el video de inmediato a quien lo esté mirando. Con varios drones, quien mira puede ver uno o todos a la vez.
 
+## Retraso
+
+Cada persona ve sobre el video cuánto hace que pasó lo que está mirando. Para que el número sea exacto hay que medirlo una vez por dron:
+
+1. Con el dron transmitiendo, entre al panel y toque **Medir retraso**.
+2. Apunte la cámara a esa pantalla, de modo que se vea grande y quieta, y toque **Medir**. La pantalla alterna blanco y negro durante 25 segundos.
+3. El resultado queda guardado y se corrige solo si la conexión mejora o empeora.
+
+Antes de medir, el visor muestra "Retraso mayor a…", porque no puede saber lo que demoran la cámara y el control. Mida otra vez si cambia de control, de cámara o de red.
+
+## Calles y seguimiento
+
+Necesita los datos de vuelo (la licencia de DJI en **Ajustes**) y un link que los incluya. Con la imagen sola no se puede saber dónde está el dron.
+
+- **Láser apagado:** se muestra la calle sobre la que está el dron.
+- **Láser encendido:** se muestra la calle del punto que está al centro de la imagen y, si se mueve, hacia dónde va, a qué velocidad y cuál es la próxima calle. El mapa dibuja el recorrido de los últimos 10 minutos.
+- **Si el láser pierde un punto que se movía:** se muestra dónde estaba y hace cuánto, y un círculo con lo que alcanza a recorrer alguien que corre a 12 km/h en línea recta.
+
+El rumbo y la velocidad son los del punto que marca el láser: valen para la persona solo si el piloto la mantiene al centro. Si la cámara barre el lugar, los números siguen a la cámara.
+
+Los nombres vienen de OpenStreetMap, y pueden faltar pasajes o estar desactualizados. El programa pide el cuadro de mapa de unos 2 km donde está el dron, no su posición exacta, y lo guarda. Quien opera ese servicio puede ver qué zona se consultó. Para no usarlo, defina `CALLES_URL=no`; para usar otra fuente con el mismo formato, ponga ahí su dirección. El fondo del mapa del visor también viene de OpenStreetMap.
+
 ## Seguridad: léalo antes de usarlo en una operación
 
 - Entre el servidor y quien mira, todo viaja cifrado.
 - **Entre el control y el servidor, el video y los datos viajan sin cifrar.** Para material reservado use una VPN en el control o una red privada.
 - Cualquiera que tenga el link puede verlo hasta que venza o se anule. Haga un link por persona.
-- El servidor no graba video ni guarda posiciones. Tampoco transmite el sonido, para que no se filtre lo que se hable junto al control.
-- El mapa pide las calles a OpenStreetMap, así que ese servicio recibe la zona que se está mirando. Para evitarlo, cree el link sin datos de vuelo.
+- El servidor no graba video. El recorrido del punto que marca el láser queda en memoria 10 minutos y no se escribe en disco. Los cuadros de mapa ya usados sí quedan guardados en la carpeta `calles` y muestran qué zonas se vieron: bórrela si eso importa. Tampoco transmite el sonido, para que no se filtre lo que se hable junto al control.
+- El mapa y los nombres de calles se piden a OpenStreetMap, así que ese servicio recibe la zona que se está mirando. Para evitarlo, cree los links sin datos de vuelo.
 
 ## Datos móviles
 
-A 3 Mbps se gastan cerca de 1,35 GB por hora en cada control, y lo mismo por cada dron que mire cada persona. Quien elige "Todos" recibe todos los videos a la vez.
+Depende de la calidad que envíe el control. A 3 Mbps se gastan cerca de 1,35 GB por hora en cada control; a 10 Mbps, unos 4,5 GB. Se gasta lo mismo por cada dron que mire cada persona. Quien elige "Todos" recibe todos los videos a la vez.
 
 ## Probar sin volar
 

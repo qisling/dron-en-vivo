@@ -82,14 +82,22 @@ body.ver { display: flex; flex-direction: column; min-height: 100dvh; }
 @keyframes latir { 50% { fill: var(--tinta); } }
 .escenas > .mensaje { z-index: 1; }
 .tocar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: #fff; border-color: #fff; color: var(--petroleo); white-space: nowrap; }
-.rotulo, .pantalla { position: absolute; background: rgba(12, 24, 31, .72); border-color: transparent; color: #fff; }
-.rotulo { left: 10px; top: 10px; min-height: 36px; padding: 6px 12px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rotulo, .pantalla, .atraso, .lugar { position: absolute; background: rgba(12, 24, 31, .72); border-color: transparent; color: #fff; }
+.rotulo { left: 10px; top: 10px; min-height: 36px; padding: 6px 12px; max-width: calc(100% - 225px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rotulo[data-e="cae"] { color: var(--aviso); }
+.atraso { right: 10px; top: 10px; z-index: 2; padding: 7px 11px; border-radius: 4px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.atraso.mucho { background: var(--aviso); color: #13232c; }
+.lugar { left: 10px; bottom: 10px; z-index: 2; max-width: calc(100% - 74px); padding: 8px 12px; border-radius: 4px; line-height: 1.3; pointer-events: none; }
+.lugar strong, .lugar span { display: block; }
+.lugar strong { font-size: 1.12rem; font-weight: 600; }
+.lugar.perdido strong { color: var(--aviso); }
+.varias .lugar { font-size: .94rem; }
+.varias .lugar strong { font-size: 1rem; }
 .pantalla { right: 10px; bottom: 10px; z-index: 2; width: 44px; padding: 0; display: grid; place-items: center; }
 .pantalla:hover, .rotulo:hover { border-color: #fff; }
 .pantalla svg { width: 22px; height: 22px; }
 .escenas:has(> .mensaje:not([hidden])) .pantalla, .escenas:not(.varias):has(.escena:not([hidden]) .mensaje:not([hidden])) .pantalla { display: none; }
-.sobre { position: absolute; left: 14px; bottom: 16px; z-index: 2; color: #fff; font: 700 1rem var(--cifras); white-space: pre-wrap; text-shadow: 0 0 3px #000, 0 1px 4px #000; display: none; }
+.sobre { position: absolute; left: 14px; top: 16px; max-width: calc(100% - 200px); z-index: 2; color: #fff; font: 700 1rem var(--cifras); white-space: pre-wrap; text-shadow: 0 0 3px #000, 0 1px 4px #000; display: none; }
 .escenas:fullscreen .sobre, .escenas.llena .sobre { display: block; }
 .escenas.llena { position: fixed; inset: 0; z-index: 2000; height: 100dvh; }
 .escenas:fullscreen, .escenas.llena { display: grid; grid-auto-rows: minmax(0, 1fr); }
@@ -115,6 +123,11 @@ dd { font-weight: 600; }
 .puntos button { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; min-height: 40px; padding: 8px 10px; background: none; border: 0; font-weight: 400; color: var(--tenue); }
 .puntos button:hover:not(:disabled) { background: var(--papel); }
 .puntos button:disabled { opacity: 1; }
+.puntos button { flex-wrap: wrap; }
+.puntos em { flex-basis: 100%; font-style: normal; font-weight: 600; color: var(--tinta); text-align: left; margin-top: -8px; }
+.puntos em:empty { display: none; }
+.avisar { display: block; margin: 2px 18px 14px; width: calc(100% - 36px); }
+.avisar[hidden] { display: none; }
 .puntos b { font-weight: 600; color: var(--tinta); font-variant-numeric: tabular-nums; }
 .puntos button:disabled b { font-weight: 400; color: var(--tenue); }
 .varios { width: calc(100% - 36px); margin: 8px 18px 6px; border-collapse: collapse; }
@@ -180,6 +193,32 @@ dd { font-weight: 600; }
 }
 @media (min-width: 1800px) { :root { font-size: 20px; } .visor { grid-template-columns: minmax(0, 1fr) 460px; } }
 @media (prefers-reduced-motion: reduce) { .mensaje.busca .luz { animation: none; } }
+
+/* En el teléfono derecho, el texto va bajo el video: el centro de la imagen debe quedar siempre a la vista */
+@media (max-width: 899px) and (orientation: portrait) {
+  .escenas:not(.varias):not(.llena):not(:fullscreen) .escena:has(.lugar:not([hidden])) { aspect-ratio: auto; padding-top: 56.25vw; }
+  .escenas:not(.varias):not(.llena):not(:fullscreen) .escena:has(.lugar:not([hidden])) video { height: 56.25vw; }
+  .escenas:not(.varias):not(.llena):not(:fullscreen) .lugar { position: static; max-width: none; min-height: 84px; padding: 11px 70px 11px 18px; border-radius: 0; background: var(--papel); }
+  .varias .lugar:not(.perdido) span { display: none; }
+}
+
+/* ---------- Medir retraso ---------- */
+
+body.retraso { height: auto; }
+.medir { width: 100%; max-width: 760px; margin: 0 auto; padding: 24px 18px 48px; display: grid; gap: 24px; }
+.medir .vista { background: #000; aspect-ratio: 16 / 9; }
+.medir video { width: 100%; height: 100%; display: block; }
+.medir h2 { font-size: 1.5rem; margin-bottom: 6px; }
+.medir .principal { width: 100%; min-height: 56px; font-size: 1.1rem; }
+.medir .aviso { margin-top: 16px; }
+.resultado { margin: 18px 0 12px; border-top: 1px solid var(--linea); }
+.resultado div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+.resultado dd { font: 700 1.15rem var(--cifras); }
+.resultado .total dt { color: var(--tinta); font-size: 1.15rem; font-weight: 600; }
+.resultado .total dd { font-size: 2.6rem; line-height: 1.2; }
+.destello { position: fixed; inset: 0; z-index: 3000; background: #000; color: #888; cursor: none; }
+.destello.claro { background: #fff; }
+.destello p { position: absolute; right: 14px; bottom: 10px; font: 700 1rem var(--cifras); }
 
 /* ---------- Panel y control ---------- */
 /* Sin "gap" en flex ni otras novedades: el navegador del control puede ser antiguo */

@@ -4,6 +4,7 @@ services:
     restart: unless-stopped
     environment:
       CODIGO_INSTALACION: ${CODIGO_INSTALACION}
+      CALLES_URL: ${CALLES_URL:-}
     ports:
       - "1935:1935" # video y datos desde el control
     volumes:

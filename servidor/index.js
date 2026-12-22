@@ -9,6 +9,8 @@ import { Almacen, igual } from './almacen.js'
 import { Canal } from './canal.js'
 import { SesionRTMP } from './rtmp.js'
 import { crearTelemetria } from './telemetria.js'
+import { Calles } from './calles.js'
+import { Seguimiento } from './seguimiento.js'
 import { entorno } from './entorno.js'
 
 const env = process.env
@@ -42,9 +44,24 @@ function abrirCanal (dron) {
   const c = new Canal(dron)
   canales.set(dron.id, c)
   c.on('cambio', () => { for (const e of espectadores) if (ve(e, dron.id)) enviar(e.ws, { tipo: 'estado', ...c.estado() }) })
+  c.on('medido', (retraso) => { almacen.cambiarDron(dron, { retraso }); log(`${dron.nombre}: retraso medido, ${retraso.ms} ms hasta el servidor`) })
 }
 almacen.drones.forEach(abrirCanal)
 const telemetria = await crearTelemetria({ buscarDron: (u, k) => almacen.dronPorDatos(u, k), log })
+const calles = new Calles({ carpeta: CARPETA, fuente: env.CALLES_URL, log })
+const seguimientos = new Map() // id del dron -> recorrido del punto que marca su láser
+
+// Agrega a los datos de vuelo lo que se deduce de ellos: calles, rumbo del objetivo y último punto visto
+function ampliar (id, d) {
+  if (!d) return d
+  const s = seguimientos.get(id); const mov = d.objetivo && s ? s.movimiento : null
+  const perdido = !d.objetivo && s ? s.perdido() : null
+  return {
+    ...d, calle: calles.de(d.dron), mov, seguido: Boolean(s && s.semovio),
+    calleObjetivo: calles.de(d.objetivo, mov && mov.vel ? mov.rumbo : null),
+    perdido: perdido && { ...perdido, calle: calles.de(perdido.p) }
+  }
+}
 
 const listaPara = (link) => almacen.dronesDe(link).map((d) => ({ id: d.id, nombre: d.nombre }))
 function avisarLista () {
@@ -82,6 +99,8 @@ const archivos = {
   '/ver': [HTML, leer('publico', 'ver.html')],
   '/panel': [HTML, leer('publico', 'panel.html')],
   '/piloto': [HTML, leer('publico', 'piloto.html')],
+  '/retraso': [HTML, leer('publico', 'retraso.html')],
+  '/retraso.js': [JS, leer('publico', 'retraso.js')],
   '/ver.js': [JS, leer('publico', 'ver.js')],
   '/panel.js': [JS, leer('publico', 'panel.js')],
   '/piloto.js': [JS, leer('publico', 'piloto.js')],
@@ -152,7 +171,7 @@ const verLink = (x) => ({
   mirando: [...espectadores].filter((e) => e.link.id === x.id).length,
   ficha: !x.anulado && x.vence > Date.now() ? almacen.fichaLink(x) : null
 })
-const verDron = (d) => ({ ...canales.get(d.id).estado(), id: d.id, nombre: d.nombre, claveVideo: d.claveVideo, clavePiloto: d.clavePiloto, datos: Boolean(telemetria.de(d.id)) })
+const verDron = (d) => ({ ...canales.get(d.id).estado(), id: d.id, nombre: d.nombre, claveVideo: d.claveVideo, clavePiloto: d.clavePiloto, retraso: d.retraso || null, datos: Boolean(telemetria.de(d.id)) })
 
 const rutas = {
   'GET estado': () => {
@@ -171,7 +190,7 @@ const rutas = {
       drones = almacen.drones.map((d) => d.id).filter((id) => c.drones.includes(id))
       if (!drones.length) throw new Rechazo(400, 'Elija al menos un dron')
     }
-    const x = almacen.crearLink({ etiqueta, minutos, datos: c.datos !== false, drones })
+    const x = almacen.crearLink({ etiqueta, minutos, datos: c.datos !== false, drones, mide: c.mide === true })
     log(`Link creado: ${x.id} (${minutos} min)`)
     return verLink(x)
   },
@@ -209,7 +228,7 @@ const rutas = {
     if (c.accion === 'quitar') {
       almacen.quitarDron(d.id)
       canales.get(d.id).apagar('se quitó el dron')
-      telemetria.expulsar(d.id); canales.delete(d.id); avisarLista()
+      telemetria.expulsar(d.id); canales.delete(d.id); seguimientos.delete(d.id); avisarLista()
       log(`Dron quitado: ${d.nombre}`)
       return { ok: true }
     }
@@ -325,7 +344,7 @@ servidor.on('upgrade', (req, socket, cabeza) => {
       vigilar(ws)
       b.e.videos.add(ws)
       ws.on('close', () => b.e.videos.delete(ws))
-      canales.get(b.dron).agregarVisor(ws)
+      canales.get(b.dron).agregarVisor(ws, (ts) => enviar(b.e.ws, { tipo: 'inicio', dron: b.dron, ts }))
     })
   }
   socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
@@ -358,7 +377,8 @@ function atenderVisor (ws) {
       for (const { id } of drones) {
         enviar(ws, { tipo: 'estado', ...canales.get(id).estado() })
         const t = x.datos && telemetria.de(id)
-        if (t) enviar(ws, { tipo: 'datos', dron: id, d: t })
+        if (t) enviar(ws, { tipo: 'datos', dron: id, d: ampliar(id, t) })
+        if (x.datos && seguimientos.has(id)) enviar(ws, { tipo: 'rastro', dron: id, p: seguimientos.get(id).recorrido() })
       }
       return
     }
@@ -367,6 +387,15 @@ function atenderVisor (ws) {
       boletos.set(b, { e, dron: m.dron })
       setTimeout(() => boletos.delete(b), 20_000).unref()
       enviar(ws, { tipo: 'boleto', dron: m.dron, b })
+    }
+    // Con esto cada visor calcula cuánto retraso tiene lo que está mostrando
+    if (typeof m.hora === 'number') {
+      const origen = {}
+      for (const { id } of listaPara(e.link)) { const c = canales.get(id); if (c && c.origen !== null) origen[id] = [c.origen, Boolean(c.dron.retraso)] }
+      enviar(ws, { tipo: 'hora', hora: m.hora, aqui: performance.now(), origen })
+    }
+    if (m.medida && e.link.mide && canales.has(m.medida.dron) && ve(e, m.medida.dron)) {
+      enviar(ws, { tipo: 'guardada', ms: canales.get(m.medida.dron).medir(m.medida.origen) })
     }
   })
   ws.on('close', () => {
@@ -377,7 +406,17 @@ function atenderVisor (ws) {
   })
 }
 
-telemetria.on('dato', (id, d) => { for (const e of espectadores) if (e.link.datos && ve(e, id)) enviar(e.ws, { tipo: 'datos', dron: id, d }) })
+telemetria.on('dato', (id, d) => {
+  let corte = false
+  if (d && d.objetivo) {
+    if (!seguimientos.has(id)) seguimientos.set(id, new Seguimiento())
+    corte = seguimientos.get(id).anotar(d.objetivo)
+  }
+  const quienes = [...espectadores].filter((e) => e.link.datos && ve(e, id))
+  if (!quienes.length) return // sin nadie mirando no hace falta pedir mapas
+  const listo = ampliar(id, d)
+  for (const e of quienes) enviar(e.ws, { tipo: 'datos', dron: id, d: listo, corte })
+})
 
 setInterval(() => {
   for (const ws of wss.clients) {

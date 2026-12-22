@@ -96,8 +96,9 @@ export class Almacen {
   /* ---------- Links ---------- */
 
   // drones: null = todos, incluidos los que se agreguen después; o una lista de identificadores
-  crearLink ({ etiqueta, minutos, datos, drones }) {
-    const x = { id: randomBytes(6).toString('hex'), etiqueta, datos, drones, vence: Date.now() + minutos * 60_000, anulado: false }
+  // mide: con ese link se puede guardar la medición del retraso
+  crearLink ({ etiqueta, minutos, datos, drones, mide }) {
+    const x = { id: randomBytes(6).toString('hex'), etiqueta, datos, drones, vence: Date.now() + minutos * 60_000, anulado: false, ...(mide ? { mide } : {}) }
     this.links.unshift(x)
     this.links = this.links.filter((y) => y.vence > Date.now() - MES).slice(0, 500)
     this.guardar('links')

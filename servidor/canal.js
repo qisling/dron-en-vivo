@@ -25,6 +25,7 @@ export class Canal extends EventEmitter {
     this.sesion = 0
     this.aviso = null
     this.visores = new Set()
+    this.base = this.medida = this.red = null
     this.limpiar()
   }
 
@@ -41,6 +42,39 @@ export class Canal extends EventEmitter {
 
   estado () { return { dron: this.dron.id, envivo: this.enVivo, sesion: this.sesion, aviso: this.aviso } }
 
+  // Reloj del video: a qué hora de este servidor corresponde la marca de tiempo 0 del dron.
+  // "base" es la llegada más rápida vista hasta ahora; sube muy de a poco para absorber relojes que
+  // no marchan iguales, pero no tan rápido como para esconder una conexión que se va atrasando.
+  marcar (ts) {
+    const ahora = performance.now(); const o = ahora - ts
+    if (this.base === null || ts < this.ultima.ts - 1000) { this.base = this.llegada = o; this.medida = null }
+    else this.base = Math.min(o, this.base + (ahora - this.ultima.en) * 0.0015)
+    this.llegada += (o - this.llegada) * 0.03
+    this.ultima = { ts, en: ahora }
+  }
+
+  // Ida y vuelta hasta el control: permite corregir una medición hecha en otra conexión
+  vuelta (ms) { if (this.red === null || ms < this.red) this.red = ms }
+
+  // Hora en que la cámara captó la marca 0. Sin medición, solo se sabe cuándo llegó aquí.
+  get origen () {
+    if (!this.enVivo || this.base === null) return null
+    if (this.medida !== null) return this.base - this.medida // medido en esta misma transmisión
+    const r = this.dron.retraso
+    if (!r) return this.base
+    return this.base - Math.max(0, r.ms + (r.red !== null && this.red !== null ? this.red - r.red : 0))
+  }
+
+  // Guarda una medición. Devuelve lo que ahora mismo demora el tramo del dron hasta aquí, o null si no es creíble.
+  medir (origen) {
+    if (!this.enVivo || this.base === null || typeof origen !== 'number') return null
+    const ms = this.base - origen
+    if (!(ms > -300 && ms < 15000)) return null
+    this.medida = Math.max(0, ms)
+    this.emit('medido', { ms: Math.round(this.medida), red: this.red === null ? null : Math.round(this.red), en: Date.now() })
+    return Math.round(Math.max(0, this.llegada - origen))
+  }
+
   apagar (motivo) { if (this.emisor) this.emisor.cerrar(motivo) }
 
   iniciar (emisor) {
@@ -48,6 +82,7 @@ export class Canal extends EventEmitter {
     const anterior = this.emisor
     this.emisor = emisor
     this.aviso = null
+    this.base = this.medida = this.red = null
     this.limpiar()
     if (anterior && anterior !== emisor) anterior.cerrar('reemplazada por una conexión nueva')
     this.cortarVisores()
@@ -82,6 +117,7 @@ export class Canal extends EventEmitter {
       if (this.config && this.config.equals(m)) return
       // Cambió la imagen (por ejemplo, de zoom a térmica): los visores deben reiniciar el reproductor
       this.limpiar()
+      this.base = this.medida = null
       this.config = Buffer.from(m)
       this.sesion++
       this.cortarVisores()
@@ -90,6 +126,7 @@ export class Canal extends EventEmitter {
     }
     if (m[1] !== 1 || !this.config) return
 
+    this.marcar(ts)
     const t = etiqueta(ts, m)
     if (clave) { this.grupo = []; this.grupoPeso = 0 }
     if (clave || this.grupo.length) {
@@ -102,15 +139,19 @@ export class Canal extends EventEmitter {
       if (v.esperaClave && !clave) continue
       if (v.ws.bufferedAmount > MAX_COLA) { v.esperaClave = true; continue }
       v.esperaClave = false
+      if (v.alEmpezar) { v.alEmpezar(ts); v.alEmpezar = null }
       v.ws.send(t)
     }
   }
 
-  agregarVisor (ws) {
+  // alEmpezar recibe la marca de tiempo de la primera imagen enviada: para el reproductor, esa es la hora 0
+  agregarVisor (ws, alEmpezar) {
     if (!this.enVivo) { ws.close(4001, 'sin video'); return }
-    const v = { ws, esperaClave: this.grupo.length === 0 }
+    const primera = this.grupo.length ? this.grupo[0].readUIntBE(4, 3) + this.grupo[0][7] * 0x1000000 : 0
+    const v = { ws, esperaClave: this.grupo.length === 0, alEmpezar: this.grupo.length ? null : alEmpezar }
+    if (!v.alEmpezar) alEmpezar(primera)
     ws.send(CABECERA_FLV)
-    ws.send(etiqueta(this.grupo.length ? this.grupo[0].readUIntBE(4, 3) + this.grupo[0][7] * 0x1000000 : 0, this.config))
+    ws.send(etiqueta(primera, this.config))
     for (const t of this.grupo) ws.send(t)
     this.visores.add(v)
     ws.on('close', () => this.visores.delete(v))

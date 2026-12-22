@@ -71,6 +71,14 @@
       fila.append(crear('strong', '', d.nombre), s)
       li.append(fila)
       if (d.aviso) li.append(crear('p', 'aviso', d.aviso))
+      if (d.envivo) {
+        const m = crear('div', 'acciones')
+        m.append(boton('Medir retraso', () => medirRetraso(d, location.origin)))
+        if (lugar.links && lugar.links !== location.origin) m.append(boton('Medir por internet', () => medirRetraso(d, lugar.links)))
+        li.append(m, crear('p', 'tenue', d.retraso
+          ? 'Medido el ' + new Date(d.retraso.en).toLocaleString('es-CL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false }) + '. Quien mira ve el retraso sobre el video.'
+          : 'Sin medir. Mientras tanto, quien mira ve solo el retraso mínimo.'))
+      }
       const det = crear('details'); det.open = abiertos.has(d.id)
       det.ontoggle = () => { if (det.open) abiertos.add(d.id); else abiertos.delete(d.id) }
       det.append(crear('summary', '', 'Conectar y configurar'),
@@ -90,6 +98,16 @@
       det.append(a); li.append(det)
       return li
     }))
+  }
+  // Abre la medición con un link propio, de 15 minutos y solo para ese dron
+  async function medirRetraso (d, sitio) {
+    const w = window.open('', '_blank')
+    try {
+      const x = await pedir('links', { etiqueta: 'Prueba de retraso, ' + d.nombre, minutos: 15, datos: false, drones: [d.id], mide: true })
+      const url = `${sitio}/retraso#p=${x.ficha}`
+      if (w) w.location = url; else location.href = url
+    } catch (e) { if (w) w.close(); alert(e.message) }
+    refrescar()
   }
   function dato (texto) {
     const c = crear('div', 'copia'); const b = boton('Copiar', () => copia(texto, b))

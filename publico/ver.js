@@ -15,6 +15,7 @@
   let vistas = [] // una por dron
   let elegido = null
   let manual = false // el usuario ya eligió por su cuenta
+  let relojes = [] // comparaciones entre la hora del servidor y la de este equipo
 
   const actual = () => vistas.find((v) => v.id === elegido) || null
   const aLaVista = (v) => elegido === TODOS || elegido === v.id
@@ -33,6 +34,9 @@
       this.avance = { t: 0, en: 0 }
       this.dato = null
       this.datoEn = 0
+      this.inicio = null // marca de tiempo de la primera imagen recibida
+      this.origen = null // [hora en que la cámara captó la marca 0, si el retraso fue medido]
+      this.retraso = null
 
       this.el = crear('div', 'escena')
       this.video = crear('video')
@@ -41,7 +45,10 @@
       this.tit = crear('strong'); this.txt = crear('span'); this.msj.append(document.querySelector('.logo').cloneNode(true), this.tit, this.txt)
       this.tocar = crear('button', 'tocar', 'Tocar para ver el video'); this.tocar.type = 'button'; this.tocar.hidden = true
       this.rotulo = crear('button', 'rotulo'); this.rotulo.type = 'button'
-      this.el.append(this.video, this.msj, this.tocar, this.rotulo)
+      this.atraso = crear('p', 'atraso')
+      this.lugar = crear('p', 'lugar'); this.lugar.hidden = true
+      this.rastro = [] // tramos del recorrido del objetivo
+      this.el.append(this.video, this.msj, this.tocar, this.rotulo, this.atraso, this.lugar)
       this.tocar.onclick = () => this.reproducir()
       this.rotulo.onclick = () => elegir(this.id, true)
       this.video.addEventListener('playing', pintar)
@@ -64,6 +71,7 @@
     apagar () {
       this.sesion = -1
       this.congelado = false
+      this.inicio = this.retraso = null
       if (!this.jugador) return
       const j = this.jugador; this.jugador = null
       try { j.unload(); j.detachMediaElement(); j.destroy() } catch (e) { /* ya estaba cerrado */ }
@@ -98,6 +106,14 @@
       if (quieto > 7000 && this.tocar.hidden) { this.avance.en = ahora; this.reiniciar(0) }
     }
 
+    // Cuánto hace que pasó lo que se está viendo, en milisegundos
+    calcular () {
+      if (!this.jugador || this.inicio === null || !this.origen || !relojes.length || !this.video.currentTime) { this.retraso = null; return }
+      const desfase = relojes.reduce((a, b) => b.viaje < a.viaje ? b : a).desfase
+      const r = performance.now() + desfase - this.origen[0] - this.inicio - this.video.currentTime * 1000
+      this.retraso = this.retraso === null || Math.abs(r - this.retraso) > 1000 ? r : this.retraso + (r - this.retraso) * 0.3
+    }
+
     alDia () {
       if (!this.jugador || !this.video.buffered.length) return
       const punta = this.video.buffered.end(this.video.buffered.length - 1)
@@ -124,6 +140,12 @@
       this.msj.classList.toggle('busca', e !== 'cae' || !conectado())
       this.tit.textContent = titulo
       this.txt.textContent = elegido === TODOS ? '' : texto
+      const s = e === 'vivo' || this.congelado ? this.retraso : null
+      this.atraso.hidden = s === null
+      if (s !== null) {
+        this.atraso.textContent = (this.origen[1] ? 'Retraso ' : 'Retraso mayor a ') + n(Math.max(0, s) / 1000, 1) + ' s'
+        this.atraso.classList.toggle('mucho', s >= 5000)
+      }
       this.rotulo.hidden = elegido !== TODOS
       this.rotulo.dataset.e = e
       if (elegido === TODOS) this.rotulo.textContent = this.nombre + (this.congelado ? ': imagen detenida' : '')
@@ -154,7 +176,7 @@
   }
 
   function elegir (id, porUsuario) {
-    if (porUsuario) manual = true
+    if (porUsuario) { manual = true; zoomManual = false }
     elegido = id
     $('escenas').classList.toggle('varias', id === TODOS)
     $('uno').hidden = id === TODOS; $('varios').hidden = id !== TODOS
@@ -209,11 +231,23 @@
       if (m.tipo === 'vencido') return fin()
       if (m.tipo === 'hola') return hola(m)
       if (m.tipo === 'drones') return ponerDrones(m.drones)
+      if (m.tipo === 'hora') {
+        const ya = performance.now(); const viaje = ya - m.hora
+        relojes = [...relojes.slice(-11), { viaje, desfase: m.aqui - ya + viaje / 2 }]
+        for (const v of vistas) v.origen = m.origen[v.id] || null
+        return
+      }
       const v = vistas.find((x) => x.id === m.dron)
       if (!v) return
       if (m.tipo === 'estado') { v.estado = m; v.ajustar(); elegirSolo(); pintar() }
       if (m.tipo === 'boleto') v.encender(m.b)
-      if (m.tipo === 'datos') { v.dato = m.d; v.datoEn = Date.now(); datos() }
+      if (m.tipo === 'inicio') { v.inicio = m.ts; v.retraso = null }
+      if (m.tipo === 'rastro') { v.rastro = []; for (const p of m.p) anotar(v, [p[0], p[1]], p[2]); datos() }
+      if (m.tipo === 'datos') {
+        v.dato = m.d; v.datoEn = Date.now()
+        if (m.d && m.d.objetivo) anotar(v, m.d.objetivo, m.corte)
+        datos()
+      }
     }
     control.onclose = () => {
       if (terminado) return
@@ -240,13 +274,16 @@
     $('bMapa').hidden = $('bSeguir').hidden = !conDatos
     $('cuerpo').classList.toggle('solo', !conDatos)
     if (conDatos) iniciarMapa()
+    relojes = []; preguntarHora()
     ponerDrones(m.drones)
   }
 
+  function preguntarHora () { if (conectado()) control.send(JSON.stringify({ hora: performance.now() })) }
+  setInterval(preguntarHora, 2000)
   setInterval(() => {
     if (terminado) return
     const ahora = Date.now()
-    vistas.forEach((v) => v.vigilar(ahora))
+    vistas.forEach((v) => { v.vigilar(ahora); v.calcular() })
     pintar(); viejos(ahora)
   }, 500)
   document.addEventListener('visibilitychange', () => { if (!document.hidden) vistas.forEach((v) => v.alDia()) })
@@ -258,8 +295,54 @@
   const con = (v, texto, unidad) => v === null ? '–' : texto + ' ' + unidad
   const RUMBOS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
   const metros = (v) => v === null ? ['–', ''] : v >= 1000 ? [n(v / 1000, 2), 'km'] : [n(v), 'm']
-  const VACIO = { velocidad: null, velVertical: null, altura: null, distancia: null, bateria: null, satelites: null, satelitesRtk: null, rtkFijo: false, viento: null, vientoDesde: null, modo: null, rumbo: null, laser: null, laserEstado: null, dron: null, objetivo: null }
+  const VACIO = { velocidad: null, velVertical: null, altura: null, distancia: null, bateria: null, satelites: null, satelitesRtk: null, rtkFijo: false, viento: null, vientoDesde: null, modo: null, rumbo: null, laser: null, laserEstado: null, dron: null, objetivo: null, minutos: null, calle: null, calleObjetivo: null, mov: null, perdido: null }
   const baja = (d) => d.bateria !== null && d.bateria <= 25 ? 'baja' : ''
+
+  /* ---------- Dónde está y hacia dónde va ---------- */
+
+  const HACIA = ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste']
+  const enCalle = (c) => c ? (c.metros ? `A ${c.metros} m de ${c.nombre}` : c.nombre) : ''
+  const hace = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+  function anotar (v, p, corte) {
+    if (corte || !v.rastro.length) v.rastro.push([])
+    const t = v.rastro[v.rastro.length - 1]
+    t.push(p)
+    if (t.length > 1200) t.shift()
+    if (v.rastro.length > 40) v.rastro.shift()
+  }
+  // Dos líneas: dónde, y hacia dónde
+  function situar (v) {
+    const d = v.dato || VACIO
+    if (d.objetivo) {
+      let mov = ''
+      if (d.mov && d.mov.vel) {
+        mov = `Va al ${HACIA[Math.round(d.mov.rumbo / 45) % 8]} a ${kmh(d.mov.vel)} km/h`
+        const p = d.calleObjetivo && d.calleObjetivo.proxima
+        if (p) mov += `. Próxima calle: ${p.nombre}, a ${p.metros} m`
+      } else if (d.mov && d.seguido) mov = 'Detenido'
+      return [enCalle(d.calleObjetivo), mov]
+    }
+    if (d.perdido) return ['Último punto hace ' + hace(d.perdido.hace + Date.now() - v.datoEn), enCalle(d.perdido.calle)]
+    return [d.calle ? (d.calle.metros ? `Dron a ${d.calle.metros} m de ` : 'Dron sobre ') + d.calle.nombre : '', '']
+  }
+  function rotularLugar (v, ahora) {
+    const [a, b] = conDatos && ahora - v.datoEn < 10000 && v.estado.envivo ? situar(v) : ['', '']
+    const h = a + '\n' + b
+    if (v.lugarEra === h) return
+    v.lugarEra = h
+    v.lugar.hidden = !(a || b)
+    v.lugar.classList.toggle('perdido', Boolean(v.dato && v.dato.perdido))
+    v.lugar.replaceChildren(...[a && crear('strong', '', a), b && crear('span', '', b)].filter(Boolean))
+  }
+  $('bAviso').onclick = async () => {
+    const v = actual(); const d = v && v.dato
+    const punto = d && (d.objetivo || (d.perdido && d.perdido.p))
+    if (!punto) return
+    const texto = [...situar(v).filter(Boolean), 'Hora ' + new Date().toLocaleTimeString('es-CL', { hour12: false }), `https://maps.google.com/?q=${punto[0].toFixed(6)},${punto[1].toFixed(6)}`].join('. ').replace(/\. https/, '\nhttps')
+    const b = $('bAviso')
+    try { await navigator.clipboard.writeText(texto); b.textContent = 'Copiado' } catch (e) { b.textContent = 'Este navegador no deja copiar' }
+    setTimeout(() => { b.textContent = 'Copiar ubicación para enviar' }, 1800)
+  }
 
   function celda (dt, valor, unidad, clase) {
     const d = crear('div', clase); const b = crear('dd', '', valor)
@@ -285,7 +368,7 @@
 
   function datos () {
     if (!conDatos || terminado) return
-    for (const v of vistas) moverEnMapa(v)
+    for (const v of vistas) { moverEnMapa(v); recorrido(v); rotularLugar(v, Date.now()) }
     encuadrar(false)
     if (elegido === TODOS) {
       $('varios').tBodies[0].replaceChildren(...vistas.map((v) => {
@@ -302,20 +385,22 @@
       const dist = metros(d.distancia)
       $('principales').replaceChildren(
         celda('Altura', n(d.altura), 'm'), celda('Velocidad', kmh(d.velocidad), 'km/h'),
-        celda('Distancia', dist[0], dist[1]), carga(celda('Batería', n(d.bateria), '%', baja(d)), d.bateria))
+        celda('Distancia', dist[0], dist[1]), carga(celda('Batería', n(d.bateria), '%' + (d.minutos === null ? '' : `, ${d.minutos} min`), baja(d)), d.bateria))
       const sat = d.satelites === null ? '–' : n(Math.max(d.satelites, d.satelitesRtk || 0)) + (d.rtkFijo ? ' RTK' : '')
       $('otros').replaceChildren(
         celda('Vel. vertical', n(d.velVertical, 1), 'm/s'),
         flecha(celda('Rumbo', d.rumbo === null ? '–' : `${n(d.rumbo)}° ${RUMBOS[Math.round(d.rumbo / 45) % 8]}`), d.rumbo),
         celda('Viento', n(d.viento, 1), 'm/s ' + (d.vientoDesde || '')), celda('Satélites', sat),
         celda('Láser', d.laser !== null ? n(d.laser) : (d.laserEstado || '–'), d.laser !== null ? 'm' : ''), celda('Modo', d.modo || '–'))
-      punto(0, 'Dron', d.dron); punto(1, 'Objetivo', d.objetivo)
-      $('sobre').textContent = d.altura === null ? '' : `${v.nombre}   ${n(d.altura)} m   ${kmh(d.velocidad)} km/h   ${n(d.bateria)} %` + (d.laser !== null ? `   Láser ${n(d.laser)} m` : '')
+      punto(0, 'Dron', d.dron, enCalle(d.calle)); punto(1, 'Objetivo', d.objetivo, enCalle(d.calleObjetivo))
+      $('bAviso').hidden = !(d.objetivo || d.perdido)
+      $('sobre').textContent = d.altura === null ? '' : `${v.nombre}   ${n(d.altura)} m   ${kmh(d.velocidad)} km/h   ${n(d.bateria)} %` + (d.minutos === null ? '' : ` (${d.minutos} min)`) + (d.laser !== null ? `   Láser ${n(d.laser)} m` : '')
     }
     viejos(Date.now())
   }
   // Los datos con más de 10 segundos se atenúan para que no se tomen por actuales
   function viejos (ahora) {
+    for (const v of vistas) rotularLugar(v, ahora)
     if (!conDatos) return
     const viejo = (v) => !v || ahora - v.datoEn > 10000
     $('uno').classList.toggle('viejo', viejo(actual()))
@@ -325,22 +410,23 @@
   }
 
   const puntos = []
-  function punto (i, nombre, c) {
+  function punto (i, nombre, c, calle) {
     if (!puntos[i]) {
       const b = crear('button'); b.type = 'button'
-      const v = crear('b')
-      b.append(crear('span', '', nombre), v)
+      const v = crear('b'); const k = crear('em')
+      b.append(crear('span', '', nombre), v, k)
       b.onclick = async () => {
         if (!puntos[i].c) return
         try { await navigator.clipboard.writeText(puntos[i].c); v.textContent = 'Copiado' } catch (e) { v.textContent = puntos[i].c }
         puntos[i].hasta = Date.now() + 1500
       }
       $('puntos').append(b)
-      puntos[i] = { b, v, c: '', hasta: 0 }
+      puntos[i] = { b, v, k, c: '', hasta: 0 }
     }
     const p = puntos[i]
     p.c = c ? c[0].toFixed(6) + ', ' + c[1].toFixed(6) : ''
     p.b.disabled = !c
+    p.k.textContent = calle
     p.b.title = c ? 'Copiar coordenadas' : ''
     if (Date.now() > p.hasta) p.v.textContent = p.c || (nombre === 'Objetivo' ? 'Láser apagado o sin medir' : 'Sin posición')
   }
@@ -348,6 +434,7 @@
   /* ---------- Mapa ---------- */
 
   let mapa = null; let seguir = true; let encuadrado = null
+  let nuestro = false; let zoomManual = false // si el usuario elige su acercamiento, se respeta
   function iniciarMapa () {
     if (mapa || typeof L === 'undefined') return
     mapa = L.map('mapa').setView([-36.82, -73.05], 11)
@@ -355,6 +442,7 @@
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa)
     // El panel cambia de tamaño al llegar los datos: sin esto el mapa queda descentrado
     new ResizeObserver(() => { mapa.invalidateSize({ animate: false }); encuadrado = null; encuadrar(true) }).observe($('mapa'))
+    mapa.on('zoomstart', () => { if (!nuestro) zoomManual = true })
     mapa.on('dragstart', () => { seguir = false; $('bSeguir').setAttribute('aria-pressed', 'false') })
   }
   function moverEnMapa (v) {
@@ -379,23 +467,50 @@
       v.mira.setLatLng(d.objetivo); v.linea.setLatLngs([d.dron, d.objetivo])
     } else if (v.mira) { v.mira.remove(); v.linea.remove(); v.mira = v.linea = null }
   }
+  // Por dónde ha pasado el objetivo y, si se perdió, hasta dónde pudo llegar corriendo
+  const CORRIENDO = 12 / 3.6
+  function recorrido (v) {
+    if (!mapa) return
+    const mostrar = aLaVista(v) && v.rastro.length
+    if (mostrar && !v.camino) v.camino = L.polyline([], { color: '#ff5b45', weight: 4, opacity: 0.85, interactive: false }).addTo(mapa)
+    if (v.camino) v.camino.setLatLngs(mostrar ? v.rastro : [])
+    const p = mostrar && v.dato && v.dato.perdido
+    if (!p) { if (v.cerco) { v.cerco.remove(); v.cerco = null } return }
+    if (!v.cerco) {
+      v.cerco = L.circle(p.p, { radius: 1, color: '#ffbe5c', weight: 2, dashArray: '6 6', fillOpacity: 0.12, interactive: false })
+        .bindTooltip('Alcance corriendo', { permanent: true, direction: 'bottom', className: 'm-nombre' }).addTo(mapa)
+    }
+    v.cerco.setLatLng(p.p).setRadius(Math.min(1500, 15 + p.hace / 1000 * CORRIENDO))
+  }
   function quitarDelMapa (v) {
     v.marcado = null
-    for (const k of ['marca', 'mira', 'linea']) if (v[k]) { v[k].remove(); v[k] = null }
+    for (const k of ['marca', 'mira', 'linea', 'camino', 'cerco']) if (v[k]) { v[k].remove(); v[k] = null }
   }
+  function ajustarMapa (f) { nuestro = true; f(); nuestro = false }
   function encuadrar (cambio) {
     if (!mapa || !seguir || $('mapa').hidden) return
     if (elegido === TODOS) {
       const ps = vistas.filter((v) => v.marca).map((v) => v.marca.getLatLng())
       if (!ps.length) return
       const caja = L.latLngBounds(ps)
-      if (encuadrado !== TODOS || !mapa.getBounds().contains(caja)) mapa.fitBounds(caja, { maxZoom: 16, padding: [64, 48] })
+      if (encuadrado !== TODOS || !mapa.getBounds().contains(caja)) ajustarMapa(() => mapa.fitBounds(caja, { maxZoom: 16, padding: [64, 48], animate: false }))
       encuadrado = TODOS
       return
     }
     const v = actual()
     if (!v || !v.marca) return
-    if (encuadrado !== v.id) mapa.setView(v.marca.getLatLng(), 16)
+    // Con objetivo, el mapa muestra a la vez el dron, el objetivo y, si se perdió, su alcance
+    const d = v.dato; const foco = d && (d.objetivo || (d.perdido && d.perdido.p))
+    if (foco && zoomManual) { mapa.panTo(foco); encuadrado = null; return }
+    if (foco) {
+      const caja = L.latLngBounds([v.marca.getLatLng(), foco])
+      if (v.cerco) caja.extend(v.cerco.getBounds())
+      const sobra = mapa.getBoundsZoom(caja) - mapa.getZoom()
+      if (encuadrado !== 'par' + v.id || sobra < 0 || (sobra > 1 && mapa.getZoom() < 17)) ajustarMapa(() => mapa.fitBounds(caja, { maxZoom: 17, padding: [36, 36], animate: false }))
+      encuadrado = 'par' + v.id
+      return
+    }
+    if (encuadrado !== v.id) ajustarMapa(() => mapa.setView(v.marca.getLatLng(), 16, { animate: false }))
     else mapa.panTo(v.marca.getLatLng(), { animate: !cambio })
     encuadrado = v.id
   }
@@ -406,7 +521,7 @@
   }
   $('bSeguir').onclick = () => {
     seguir = !seguir; $('bSeguir').setAttribute('aria-pressed', String(seguir))
-    if (seguir) { encuadrado = null; encuadrar(true) }
+    if (seguir) { zoomManual = false; encuadrado = null; encuadrar(true) }
   }
 
   /* ---------- Pantalla completa ---------- */

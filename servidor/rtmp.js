@@ -90,6 +90,7 @@ export class SesionRTMP {
   cerrar (motivo) {
     if (this.cerrada) return
     this.cerrada = true
+    clearInterval(this.sonda)
     this.socket.destroy()
     if (this.publicando) {
       this.log(`${this.canal.nombre}: transmisión terminada (${motivo})`)
@@ -99,6 +100,7 @@ export class SesionRTMP {
 
   datos (d) {
     this.recibido += d.length
+    this.ultimoDato = Date.now()
     this.buf = this.buf.length ? Buffer.concat([this.buf, d]) : d
     if (this.fase === 0) {
       if (this.buf.length < 1537) return
@@ -184,6 +186,7 @@ export class SesionRTMP {
   mensaje (tipo, ts, m) {
     switch (tipo) {
       case 1: this.trozoEntrada = Math.max(1, Math.min(m.readUInt32BE(0) & 0x7fffffff, 0xffffff)); break
+      case 4: if (this.publicando && m.length >= 6 && m.readUInt16BE(0) === 7 && m.readUInt32BE(2) === this.eco) { this.canal.vuelta(performance.now() - this.ecoEn); this.eco = null } break
       case 9: if (this.publicando && m.length > 5) this.canal.video(this, ts, m); break
       case 20: this.comando(m); break
       case 17: this.comando(m.subarray(1)); break
@@ -231,6 +234,20 @@ export class SesionRTMP {
     this.canal.iniciar(this)
     this.estado('status', 'NetStream.Publish.Start', 'Transmitiendo')
     this.log(`${this.canal.nombre}: transmisión iniciada`)
+    let n = 0
+    this.sonda = setInterval(() => {
+      // Al preguntar, Node reinicia su propia espera: por eso el silencio del control se vigila aquí
+      if (Date.now() - this.ultimoDato > 12_000) return this.cerrar('sin datos')
+      if (n < 3 || n % 12 === 0) this.preguntar()
+      n++
+    }, 1000)
+  }
+
+  // Pregunta estándar de RTMP ("ping"): el control la responde solo y así se conoce la demora de su red
+  preguntar () {
+    this.ecoEn = performance.now(); this.eco = Math.floor(this.ecoEn) % 0x7fffffff
+    const b = Buffer.alloc(6); b.writeUInt16BE(6); b.writeUInt32BE(this.eco, 2)
+    this.enviar(2, 4, 0, b)
   }
 
   estado (level, code, description) {
