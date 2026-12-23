@@ -108,6 +108,10 @@ El rumbo y la velocidad son los del punto que marca el láser: valen para la per
 
 Los nombres vienen de OpenStreetMap, y pueden faltar pasajes o estar desactualizados. El programa pide el cuadro de mapa de unos 2 km donde está el dron, no su posición exacta, y lo guarda. Quien opera ese servicio puede ver qué zona se consultó. Para no usarlo, defina `CALLES_URL=no`; para usar otra fuente con el mismo formato, ponga ahí su dirección. El fondo del mapa del visor también viene de OpenStreetMap.
 
+## En el teléfono
+
+El video queda siempre a la vista. Abajo hay dos barras, **Datos** y **Mapa**, que se abren y se cierran al tocarlas; al abrir una se cierra la otra. Al girar el teléfono, el video ocupa casi toda la pantalla.
+
 ## Seguridad: léalo antes de usarlo en una operación
 
 - Entre el servidor y quien mira, todo viaja cifrado.

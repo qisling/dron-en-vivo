@@ -12,6 +12,7 @@
   let terminado = false
   let reintento = 1000
   let conDatos = false
+  let abierto = false // ya se decidió qué paneles parten a la vista
   let vistas = [] // una por dron
   let elegido = null
   let manual = false // el usuario ya eligió por su cuenta
@@ -181,7 +182,7 @@
     elegido = id
     $('escenas').classList.toggle('varias', id === TODOS)
     $('uno').hidden = id === TODOS; $('varios').hidden = id !== TODOS
-    $('bMas').hidden = id === TODOS || !conDatos
+    ;(id === TODOS || !actual() ? $('escenas') : actual().el).append($('bPantalla')) // va siempre sobre el video
     vistas.forEach((v) => v.ajustar())
     repartir(); pintar(); datos(); encuadrar(true)
   }
@@ -198,7 +199,7 @@
   function ponerDrones (lista) {
     const antes = vistas
     vistas = lista.map((d, i) => { const v = antes.find((x) => x.id === d.id) || new Vista(d, i); v.nombrar(d.nombre); return v })
-    for (const v of antes) if (!vistas.includes(v)) { v.apagar(); v.el.remove(); quitarDelMapa(v) }
+    for (const v of antes) if (!vistas.includes(v)) { v.apagar(); if (v.el.contains($('bPantalla'))) $('escenas').append($('bPantalla')); v.el.remove(); quitarDelMapa(v) }
     for (const v of vistas) if (!v.el.isConnected) $('escenas').append(v.el)
     const s = $('selector')
     s.hidden = vistas.length < 2
@@ -211,6 +212,7 @@
 
   function fin () {
     terminado = true
+    $('escenas').append($('bPantalla'))
     vistas.forEach((v) => { v.apagar(); v.el.remove() })
     if (control) control.close()
     $('datos').hidden = $('selector').hidden = true
@@ -274,7 +276,8 @@
     $('vence').textContent = 'Vigente hasta las ' + vence.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false }) + '.'
     conDatos = m.datos
     $('datos').hidden = !conDatos
-    $('bMapa').hidden = $('bSeguir').hidden = !conDatos
+    $('bMapa').hidden = !conDatos; $('bSeguir').hidden = !conDatos || $('mapa').hidden
+    if (conDatos && !abierto) { abierto = true; verMapa(!telefono.matches) }
     $('cuerpo').classList.toggle('solo', !conDatos)
     if (conDatos) iniciarMapa()
     relojes = []; preguntarHora()
@@ -347,11 +350,19 @@
     v.lugar.classList.toggle('perdido', Boolean(d && d.perdido))
     v.lugar.replaceChildren(...[a && crear('strong', '', a), b && crear('span', '', b)].filter(Boolean))
   }
-  // En el teléfono solo se ve lo esencial, para que el mapa quede a la vista
-  $('bMas').onclick = () => {
-    const abierto = $('datos').classList.toggle('todo')
-    $('bMas').setAttribute('aria-expanded', String(abierto)); $('bMas').textContent = abierto ? 'Menos datos' : 'Más datos'
+  // En el teléfono manda el video: los datos y el mapa parten cerrados, y al abrir uno se cierra el otro
+  const telefono = matchMedia('(max-width: 899px)')
+  function verDatos (si) {
+    $('datos').classList.toggle('todo', si)
+    $('bMas').setAttribute('aria-expanded', String(si)); $('bMas').textContent = si ? 'Ocultar' : 'Mostrar'
   }
+  function verMapa (si) {
+    $('mapa').hidden = !si
+    $('bMapa').setAttribute('aria-expanded', String(si)); $('bMapa').textContent = si ? 'Ocultar' : 'Mostrar'; $('bSeguir').hidden = !si
+    if (si && mapa) { mapa.invalidateSize(); encuadrado = null; encuadrar(true) }
+  }
+  $('bMas').onclick = () => { const si = !$('datos').classList.contains('todo'); verDatos(si); if (si && telefono.matches) verMapa(false) }
+  $('bMapa').onclick = () => { const si = $('mapa').hidden; verMapa(si); if (si && telefono.matches) verDatos(false) }
   $('bAviso').onclick = async () => {
     const v = actual(); const d = v && v.dato
     const punto = d && (d.objetivo || (d.perdido ? d.perdido.p : d.mira && d.mira.p))
@@ -414,6 +425,9 @@
       $('bAviso').hidden = !(d.objetivo || d.perdido || (d.mira && d.mira.p))
       $('sobre').textContent = d.altura === null ? '' : `${v.nombre}   ${n(d.altura)} m   ${kmh(d.velocidad)} km/h   ${n(d.bateria)} %` + (d.minutos === null ? '' : ` (${d.minutos} min)`) + (d.laser !== null ? `   Láser ${n(d.laser)} m` : '')
     }
+    const d = (actual() && actual().dato) || null
+    $('resumen').textContent = d && d.altura !== null ? `${n(d.altura)} m   ${kmh(d.velocidad)} km/h   ${n(d.bateria)} %` : ''
+    $('resumen').classList.toggle('baja', Boolean(d && baja(d)))
     viejos(Date.now())
   }
   // Los datos con más de 10 segundos se atenúan para que no se tomen por actuales
@@ -534,11 +548,6 @@
     if (encuadrado !== v.id) ajustarMapa(() => mapa.setView(v.marca.getLatLng(), 16, { animate: false }))
     else mapa.panTo(v.marca.getLatLng(), { animate: !cambio })
     encuadrado = v.id
-  }
-  $('bMapa').onclick = () => {
-    const oculto = $('mapa').hidden = !$('mapa').hidden
-    $('bMapa').setAttribute('aria-expanded', String(!oculto)); $('bMapa').textContent = oculto ? 'Mostrar' : 'Ocultar'; $('bSeguir').hidden = oculto
-    if (!oculto && mapa) { mapa.invalidateSize(); encuadrar(true) }
   }
   $('bSeguir').onclick = () => {
     seguir = !seguir; $('bSeguir').setAttribute('aria-pressed', String(seguir))

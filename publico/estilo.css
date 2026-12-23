@@ -194,31 +194,41 @@ dd { font-weight: 600; }
 @media (min-width: 1800px) { :root { font-size: 20px; } .visor { grid-template-columns: minmax(0, 1fr) 460px; } }
 @media (prefers-reduced-motion: reduce) { .mensaje.busca .luz { animation: none; } }
 
-/* En el teléfono derecho, el texto va bajo el video: el centro de la imagen debe quedar siempre a la vista */
-@media (max-width: 899px) and (orientation: portrait) {
-  .escenas:not(.varias):not(.llena):not(:fullscreen) .escena:has(.lugar:not([hidden])) { aspect-ratio: auto; padding-top: 56.25vw; }
-  .escenas:not(.varias):not(.llena):not(:fullscreen) .escena:has(.lugar:not([hidden])) video { height: 56.25vw; }
-  .escenas:not(.varias):not(.llena):not(:fullscreen) .lugar { position: static; max-width: none; min-height: 62px; padding: 8px 18px; border-radius: 0; line-height: 1.25; background: var(--papel); }
-  .escenas:not(.varias):not(.llena):not(:fullscreen):has(.lugar:not([hidden])) .pantalla { bottom: auto; top: calc(56.25vw - 54px); }
-  .varias .lugar:not(.perdido) span { display: none; }
-  .visor:not(.solo) { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
-  .datos { grid-template-rows: auto auto minmax(190px, 1fr); }
-  .mapa { height: auto; }
-}
-/* Teléfono: primero lo esencial y el mapa; el resto, al tocar "Más datos" */
-@media (min-width: 900px) { .cabmapa .mas { display: none; } }
+@media (min-width: 900px) { .cabdatos { display: none; } }
+
+/* Teléfono: manda el video. Los datos y el mapa son dos barras abajo que se abren al tocarlas */
 @media (max-width: 899px) {
-  .datos:not(.todo) :is(.otros, .puntos, .avisar) { display: none; }
-  .cabmapa .mas { margin-right: auto; margin-left: -10px; color: var(--tinta); font-weight: 600; }
-  .cabmapa:has(.mas:not([hidden])) h2 { display: none; }
-  .cabmapa { padding-top: 0; padding-bottom: 0; }
+  .datos:not(.todo) :is(#uno, #varios) { display: none; }
+  .cabdatos, .cabmapa { position: relative; display: flex; align-items: center; min-height: 48px; padding: 0 8px 0 18px; border-top: 1px solid var(--linea); }
+  .cabdatos h2 { font-size: 1rem; }
+  .cabdatos button { background: none; border: 0; color: var(--tenue); font-weight: 500; padding: 9px 10px; margin-left: auto; }
+  .cabdatos button::after, .cabmapa #bMapa::after { content: ""; position: absolute; inset: 0; } /* toda la barra se puede tocar */
+  .cabmapa #bSeguir { position: relative; z-index: 1; }
+  #resumen { margin-left: 16px; font-weight: 600; white-space: pre; font-variant-numeric: tabular-nums; }
+  #resumen.baja { color: var(--vivo); }
   .lugar strong { font-size: 1.02rem; }
   .lugar span { font-size: .9rem; }
-  .principales { padding: 7px 18px 9px; }
-  .principales dt { font-size: .82rem; }
-  .principales dd { font-size: 1.12rem; }
-  .principales small { font-size: .8rem; }
-  .pie { font-size: .8rem; padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .principales { border-top: 1px solid var(--linea); }
+  .pie { font-size: .72rem; padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .pie .largo { display: none; }
+}
+@media (max-width: 899px) and (orientation: portrait) {
+  /* La página no se desplaza: si hay mucho que leer, se desplaza el panel y el video queda fijo */
+  body.ver { height: 100dvh; }
+  .visor { display: flex; flex-direction: column; min-height: 0; }
+  .escenas { flex: 1 0 auto; min-height: 0; display: grid; align-content: center; }
+  .escenas.varias { flex: 1 1 0; min-height: 56.25vw; align-content: start; overflow-y: auto; }
+  .datos { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  .visor:has(.mapa:not([hidden])):not(.solo) .escenas:not(.varias), .visor:has(.datos.todo) .escenas:not(.varias) { flex-grow: 0; }
+  .visor:has(.mapa:not([hidden])) .datos { flex: 1 1 0; grid-template-rows: auto auto minmax(200px, 1fr); }
+  .mapa { height: auto; }
+  .visor:has(.mapa:not([hidden])):not(.solo) + .pie { display: none; } /* el mapa ya trae su crédito */
+  /* La calle va bajo el video, para no tapar el centro de la imagen */
+  .escenas:not(.varias, .llena, :fullscreen) .escena:has(.lugar:not([hidden])) { aspect-ratio: auto; padding-top: 56.25vw; }
+  .escenas:not(.varias, .llena, :fullscreen) .escena:has(.lugar:not([hidden])) video { height: 56.25vw; }
+  .escenas:not(.varias, .llena, :fullscreen) .lugar { position: static; max-width: none; min-height: 62px; padding: 8px 18px; border-radius: 0; line-height: 1.25; background: var(--papel); }
+  .escenas:not(.varias, .llena, :fullscreen) .pantalla { bottom: auto; top: calc(56.25vw - 54px); }
+  .varias .lugar:not(.perdido) span { display: none; }
 }
 
 /* ---------- Medir retraso ---------- */

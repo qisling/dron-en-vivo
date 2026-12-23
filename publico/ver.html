@@ -28,6 +28,11 @@
     <button id="bPantalla" class="pantalla" type="button" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </section>
   <aside id="datos" class="datos" hidden aria-label="Datos de vuelo">
+    <div class="cabdatos">
+      <h2>Datos</h2>
+      <span id="resumen"></span>
+      <button id="bMas" type="button" aria-expanded="false" aria-label="Datos de vuelo">Mostrar</button>
+    </div>
     <div id="uno">
       <dl id="principales" class="principales"></dl>
       <dl id="otros" class="otros"></dl>
@@ -39,7 +44,6 @@
       <tbody></tbody>
     </table>
     <div class="cabmapa">
-      <button id="bMas" class="mas" type="button" aria-expanded="false" aria-controls="uno" hidden>Más datos</button>
       <h2>Mapa</h2>
       <button id="bSeguir" type="button" aria-pressed="true" hidden>Seguir</button>
       <button id="bMapa" type="button" aria-expanded="true" hidden>Ocultar</button>
@@ -47,7 +51,7 @@
     <div id="mapa" class="mapa" aria-label="Mapa con la posición de los drones"></div>
   </aside>
 </main>
-<footer class="pie"><span id="vence"></span> Solo lectura. No reenvíe este link. Calles y mapa © OpenStreetMap.</footer>
+<footer class="pie"><span id="vence"></span> <span class="largo">Solo lectura.</span> No reenvíe este link. <span class="largo">Calles y mapa</span> © OpenStreetMap.</footer>
 <script src="/lib/mpegts.js"></script>
 <script src="/lib/leaflet.js"></script>
 <script src="/ver.js"></script>
