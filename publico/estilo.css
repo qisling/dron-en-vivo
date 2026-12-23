@@ -198,8 +198,27 @@ dd { font-weight: 600; }
 @media (max-width: 899px) and (orientation: portrait) {
   .escenas:not(.varias):not(.llena):not(:fullscreen) .escena:has(.lugar:not([hidden])) { aspect-ratio: auto; padding-top: 56.25vw; }
   .escenas:not(.varias):not(.llena):not(:fullscreen) .escena:has(.lugar:not([hidden])) video { height: 56.25vw; }
-  .escenas:not(.varias):not(.llena):not(:fullscreen) .lugar { position: static; max-width: none; min-height: 84px; padding: 11px 70px 11px 18px; border-radius: 0; background: var(--papel); }
+  .escenas:not(.varias):not(.llena):not(:fullscreen) .lugar { position: static; max-width: none; min-height: 62px; padding: 8px 18px; border-radius: 0; line-height: 1.25; background: var(--papel); }
+  .escenas:not(.varias):not(.llena):not(:fullscreen):has(.lugar:not([hidden])) .pantalla { bottom: auto; top: calc(56.25vw - 54px); }
   .varias .lugar:not(.perdido) span { display: none; }
+  .visor:not(.solo) { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+  .datos { grid-template-rows: auto auto minmax(190px, 1fr); }
+  .mapa { height: auto; }
+}
+/* Teléfono: primero lo esencial y el mapa; el resto, al tocar "Más datos" */
+@media (min-width: 900px) { .cabmapa .mas { display: none; } }
+@media (max-width: 899px) {
+  .datos:not(.todo) :is(.otros, .puntos, .avisar) { display: none; }
+  .cabmapa .mas { margin-right: auto; margin-left: -10px; color: var(--tinta); font-weight: 600; }
+  .cabmapa:has(.mas:not([hidden])) h2 { display: none; }
+  .cabmapa { padding-top: 0; padding-bottom: 0; }
+  .lugar strong { font-size: 1.02rem; }
+  .lugar span { font-size: .9rem; }
+  .principales { padding: 7px 18px 9px; }
+  .principales dt { font-size: .82rem; }
+  .principales dd { font-size: 1.12rem; }
+  .principales small { font-size: .8rem; }
+  .pie { font-size: .8rem; padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ---------- Medir retraso ---------- */

@@ -181,6 +181,7 @@
     elegido = id
     $('escenas').classList.toggle('varias', id === TODOS)
     $('uno').hidden = id === TODOS; $('varios').hidden = id !== TODOS
+    $('bMas').hidden = id === TODOS || !conDatos
     vistas.forEach((v) => v.ajustar())
     repartir(); pintar(); datos(); encuadrar(true)
   }
@@ -321,7 +322,7 @@
       if (d.mov && d.mov.vel) {
         mov = `Va al ${HACIA[Math.round(d.mov.rumbo / 45) % 8]} a ${kmh(d.mov.vel)} km/h`
         const p = d.calleObjetivo && d.calleObjetivo.proxima
-        if (p) mov += `. Próxima calle: ${p.nombre}, a ${p.metros} m`
+        if (p) mov += `. Próxima calle: ${p.nombre}, a\u00a0${p.metros}\u00a0m`
       } else if (d.mov && d.seguido) mov = 'Detenido'
       return [enCalle(d.calleObjetivo), mov]
     }
@@ -345,6 +346,11 @@
     v.lugar.hidden = !(a || b)
     v.lugar.classList.toggle('perdido', Boolean(d && d.perdido))
     v.lugar.replaceChildren(...[a && crear('strong', '', a), b && crear('span', '', b)].filter(Boolean))
+  }
+  // En el teléfono solo se ve lo esencial, para que el mapa quede a la vista
+  $('bMas').onclick = () => {
+    const abierto = $('datos').classList.toggle('todo')
+    $('bMas').setAttribute('aria-expanded', String(abierto)); $('bMas').textContent = abierto ? 'Menos datos' : 'Más datos'
   }
   $('bAviso').onclick = async () => {
     const v = actual(); const d = v && v.dato
