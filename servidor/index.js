@@ -166,6 +166,7 @@ function conSesion (req) {
   return Boolean(s && s.v === almacen.ajustes.version)
 }
 const texto = (v, max) => String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max) // eslint-disable-line no-control-regex
+const cadenaLarga = (v) => String(v === undefined || v === null ? '' : v)
 const cadena = (v) => String(v === undefined || v === null ? '' : v).slice(0, 200)
 const claveValida = (v) => { if (typeof v !== 'string' || v.length < 10 || v.length > 200) throw new Rechazo(400, 'La clave debe tener al menos 10 caracteres'); return v }
 
@@ -177,11 +178,22 @@ const verLink = (x) => ({
 })
 const verDron = (d) => ({ ...canales.get(d.id).estado(), id: d.id, nombre: d.nombre, claveVideo: d.claveVideo, clavePiloto: d.clavePiloto, retraso: d.retraso || null, datos: Boolean(telemetria.de(d.id)) })
 
+// Pilot 2 rechaza la licencia si le falta o sobra una letra, y no explica por qué: mejor avisarlo al guardarla
+function reparoLicencia ({ appId, appKey, licencia }) {
+  if (!appId || !appKey || !licencia) return null
+  if (!/^\d{4,12}$/.test(appId)) return 'El App ID debería ser solo números.'
+  if (!/^[0-9a-f]+$/i.test(appKey)) return 'El App Key debería tener solo números y letras de la a a la f.'
+  if (appKey.length !== 32) return `El App Key tiene ${appKey.length} caracteres y lo normal son 32.`
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(licencia)) return 'La App License tiene signos que no corresponden.'
+  if (licencia.length % 4) return `La App License parece incompleta: tiene ${licencia.length} caracteres. Revise que incluya el principio y el signo = del final.`
+  return null
+}
+
 const rutas = {
   'GET estado': () => {
     const l = almacen.ajustes.dji
     return {
-      nombre: almacen.ajustes.nombre, puerto: PUERTO_CONTROL, ...entorno, web: PUERTO_WEB, licencia: Boolean(l.appId && l.appKey && l.licencia),
+      nombre: almacen.ajustes.nombre, puerto: PUERTO_CONTROL, ...entorno, web: PUERTO_WEB, licencia: Boolean(l.appId && l.appKey && l.licencia), reparo: reparoLicencia(l),
       drones: almacen.drones.map(verDron), links: almacen.links.slice(0, 60).map(verLink)
     }
   },
@@ -241,7 +253,8 @@ const rutas = {
   'POST ajustes': (c) => {
     if ('nombre' in c) almacen.ajustes.nombre = texto(c.nombre, 40) || 'Triles'
     if (c.dji && typeof c.dji === 'object') {
-      const n = { appId: texto(c.dji.appId, 40), appKey: texto(c.dji.appKey, 200), licencia: texto(c.dji.licencia, 2000) }
+      const limpio = (v, max) => cadenaLarga(v).replace(/\s+/g, '').slice(0, max) // al copiar suelen colarse espacios
+      const n = { appId: limpio(c.dji.appId, 40), appKey: limpio(c.dji.appKey, 200), licencia: limpio(c.dji.licencia, 2000) }
       if (!n.appId || !n.appKey || !n.licencia) throw new Rechazo(400, 'Complete los tres datos de la licencia')
       almacen.ajustes.dji = n
     }

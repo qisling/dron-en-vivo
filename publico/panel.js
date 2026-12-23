@@ -42,7 +42,8 @@
     if (e.local) lugar = { links: e.publica, control: e.control, piloto: e.control && `http://${e.control}:${e.web}/piloto` }
     $('sinTunel').hidden = !e.local || Boolean(e.publica)
     $('sinRed').hidden = !e.local || Boolean(e.control)
-    $('licencia').textContent = conLicencia ? 'Guardada. Escríbala de nuevo solo si quiere cambiarla.' : 'Falta. Sin ella funciona el video, pero no los datos de vuelo.'
+    $('licencia').className = e.reparo ? 'aviso' : 'tenue'
+    $('licencia').textContent = e.reparo ? 'Guardada, pero revísela. ' + e.reparo : conLicencia ? 'Guardada, con el formato correcto. Escríbala de nuevo solo si quiere cambiarla.' : 'Falta. Sin ella funciona el video, pero no los datos de vuelo.'
     pintarDrones(); pintarElegir(); pintarLinks([...e.links.filter((x) => x.ficha), ...e.links.filter((x) => !x.ficha)])
     if (!reloj) reloj = setInterval(refrescar, 4000)
   }
@@ -141,17 +142,8 @@
     const h = JSON.stringify([xs, lugar.links]) + Math.floor(Date.now() / 60000)
     if (h === huellaLinks) return
     huellaLinks = h
-    // Los anulados y vencidos quedan aparte y plegados: sirven de registro, pero no estorban
-    const vigentes = xs.filter((x) => x.ficha); const antes = xs.filter((x) => !x.ficha)
+    const vigentes = xs.filter((x) => x.ficha) // los anulados y vencidos no se muestran
     $('vacio').hidden = vigentes.length > 0
-    $('anteriores').hidden = !antes.length
-    $('cuantos').textContent = `Links anteriores (${antes.length})`
-    $('antes').replaceChildren(...antes.map((x) => {
-      const li = crear('li', 'fin'); const fila = crear('div', 'fila')
-      fila.append(crear('strong', '', x.etiqueta), crear('span', 'tenue', x.anulado ? 'Anulado' : 'Vencido'))
-      li.append(fila)
-      return li
-    }))
     $('lista').replaceChildren(...vigentes.map((x) => {
       const li = crear('li'); const fila = crear('div', 'fila'); const s = crear('span', 'tenue')
       fila.append(crear('strong', '', x.etiqueta), s); li.append(fila)

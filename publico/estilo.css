@@ -258,7 +258,6 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 500; }
 .lista .fila span { white-space: nowrap; }
 .lista .acciones { display: flex; flex-wrap: wrap; margin: 12px 0 -8px; }
 .lista .acciones button { margin: 0 8px 8px 0; }
-.anteriores summary { color: var(--tenue); font-weight: 400; font-size: .94rem; }
 .lista .fin { padding: 10px 0; }
 .lista .fin strong { color: var(--tenue); font-weight: 400; font-size: 1rem; }
 .lista .mirando { color: var(--bien); font-weight: 600; }
